@@ -10032,16 +10032,23 @@ async function submitNewSpot() {
           if (googleArrow) googleArrow.textContent = '›';
         }
         if (xName) {
+          // 2026-11-29：非公開の項目（x_provider_id）は他の人から読めないようにしたため、
+          // 「無ければ作る」と「中身を書き換える」を分けて保存する（まとめて upsert すると権限エラーになる）
           client.from('profiles').upsert({
             id: user.id,
             display_name: xName,
-            x_provider_id: isGoogle ? null : xProviderId,
-          }, { onConflict: 'id' }).then(function(res) {
+          }, { onConflict: 'id', ignoreDuplicates: true }).then(function(res) {
+            if (res && res.error) throw res.error;
+            return client.from('profiles').update({
+              display_name: xName,
+              x_provider_id: isGoogle ? null : xProviderId,
+            }).eq('id', user.id);
+          }).then(function(res) {
             if (res && res.error) {
               alert('プロフィール書き込みエラー: ' + JSON.stringify(res.error));
             }
           }).catch(function(e) {
-            alert('プロフィール書き込み例外: ' + e);
+            alert('プロフィール書き込みエラー: ' + (e && e.message ? e.message : JSON.stringify(e)));
           });
         }
         closeOnboarding();
