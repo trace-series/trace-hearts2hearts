@@ -2667,6 +2667,50 @@ border-radius: 10px; padding: 9px 16px; min-height: 44px; display: inline-flex; 
   })();
 </script>
 
+<script>
+  // ── iOS 26以降の不具合対策（2026-11-29）──
+  // 文字入力でキーボードを出して閉じたあと、iOSが画面の基準位置を戻し忘れることがあり、
+  // 上のヘッダー・下のボタン（MAPなど）・Qボタンが画面の途中へずれる（Apple側の既知の不具合）。
+  // キーボードが閉じた後やスクロールが止まった時にずれを見つけたら、1pxだけ動かして戻し、iOSに位置を測り直させる。
+  (function () {
+    var vv = window.visualViewport;
+    if (!vv) return;
+    function isTyping() {
+      var a = document.activeElement;
+      if (!a) return false;
+      var t = (a.tagName || '').toLowerCase();
+      if (t === 'textarea' || t === 'select') return true;
+      if (t === 'input') return !/^(button|submit|checkbox|radio|range|file|color|reset|image)$/i.test(a.type || 'text');
+      return !!a.isContentEditable;
+    }
+    function isBroken() {
+      if (isTyping()) return false;                                 // 入力中（キーボード表示中）は正しいずれなので触らない
+      if (vv.scale && Math.abs(vv.scale - 1) > 0.01) return false;  // ピンチで拡大中も触らない
+      return vv.offsetTop > 1 || (window.innerHeight - vv.height) > 1;
+    }
+    var busy = false, logged = false;
+    function heal() {
+      if (busy || !isBroken()) return;
+      busy = true;
+      if (!logged && typeof uxLog === 'function') { logged = true; try { uxLog('viewport_heal', 'offsetTop=' + Math.round(vv.offsetTop) + ' gap=' + Math.round(window.innerHeight - vv.height), true); } catch (e) {} }
+      var x = window.scrollX, y = window.scrollY;
+      window.scrollTo(x, y + 1);
+      requestAnimationFrame(function () {
+        window.scrollTo(x, y);
+        if (window.syncContentTop) window.syncContentTop();
+        busy = false;
+      });
+    }
+    function healLater() { [80, 350, 800].forEach(function (ms) { setTimeout(heal, ms); }); }
+    document.addEventListener('focusout', healLater, true);
+    vv.addEventListener('resize', function () { setTimeout(heal, 150); });
+    var t = null;
+    window.addEventListener('scroll', function () { clearTimeout(t); t = setTimeout(heal, 200); }, { passive: true });
+    window.addEventListener('pageshow', healLater);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) healLater(); });
+  })();
+</script>
+
 <main>
 
   <!-- MAP VIEW -->
