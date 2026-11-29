@@ -12236,10 +12236,11 @@ function loadProfileData() {
         var supabase8 = getSupabaseClient();
         var now = new Date();
         var monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
-        supabase8.from('profiles').select('id, hide_from_ranking').gte('updated_at', monthStart).order('points', { ascending: false }).limit(10)
+        // 2026-11-29：以前は存在しない列（updated_at）で絞っていたため誰にも付かなかった。
+        // 今月確定したポイントの合計が1位かどうかを、データベース側の関数で判定する
+        supabase8.rpc('am_i_top_contributor', { p_since: monthStart })
           .then(function(topRes) {
-            var topRows = (topRes.data || []).filter(function(p) { return !p.hide_from_ranking; });
-            if (topRows.length > 0 && topRows[0].id === session.user.id) {
+            if (topRes && topRes.data === true) {
               document.querySelectorAll('.badge-card').forEach(function(elx) {
                 var nameEl = elx.querySelector('.badge-name');
                 if (nameEl && nameEl.textContent === 'トップ貢献者') elx.classList.remove('locked');
