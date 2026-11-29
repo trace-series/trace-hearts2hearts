@@ -7502,13 +7502,76 @@ async function saveAdminMedia() {
 // ── 管理者：管理一覧（未整備スポット・報告・新規登録・お知らせ） ──
 let adminListTab = 'nophoto';
 let adminReportsCache = null;
+let adminPointsCache = null;
 let adminReportsDone = {};
+// 承認待ちの投稿・報告と、確定待ちのポイント（評価）をまとめて取得（2026-11-29 管理ダッシュボードから移設）
 async function fetchAdminReports() {
   try {
-    const { data, error } = await getSupabaseClient().rpc('admin_list_reports');
-    adminReportsCache = error ? [] : (data || []);
-  } catch(e) { adminReportsCache = []; }
+    const { data, error } = await getSupabaseClient().rpc('admin_list_pending');
+    adminReportsCache = (!error && data && data.submissions) || [];
+    adminPointsCache = (!error && data && data.points) || [];
+  } catch(e) { adminReportsCache = []; adminPointsCache = []; }
   return adminReportsCache;
+}
+// 投稿・報告の承認／却下
+async function admDecideSubmission(k, approve) {
+  const r = adminReportsCache && adminReportsCache[k];
+  if (!r) return;
+  const name = r.target_spot_name || r.spot_name || '';
+  const what = approve
+    ? (r.type === 'new_spot' ? `「${name}」を地図に登録して、投稿者にポイントを付けますか？`
+      : r.type === 'location_correction' ? `「${name}」のピンを報告された位置に移動して、報告者にポイントを付けますか？`
+      : `「${name}」の誤情報の報告を確定して、報告者にポイントを付けますか？`)
+    : `「${name}」の${r.type === 'new_spot' ? '投稿' : '報告'}を却下しますか？`;
+  if (!confirm(what)) return;
+  const { data, error } = await getSupabaseClient().rpc('admin_decide_submission', { p_id: r.id, p_approve: !!approve });
+  if (error || !data || !data.ok) { alert('処理できませんでした：' + ((error && error.message) || (data && data.error) || '')); return; }
+  if (approve && r.type === 'location_correction') {
+    const spot = SPOTS.find(s => s.name === name);
+    if (spot && r.lat != null) {
+      spot.lat = r.lat; spot.lng = r.lng;
+      const mk = (typeof markers !== 'undefined') && markers.find(m => m.spotData === spot);
+      if (mk) mk.setPosition({ lat: r.lat, lng: r.lng });
+    }
+  }
+  const msg = approve ? ('✅ 承認しました' + (data.points ? '（+' + data.points + 'pt）' : '') + (r.type === 'new_spot' ? '。地図への反映は開き直したときです' : '')) : '❌ 却下しました';
+  try { showEvalToast(msg); } catch(e) { alert(msg); }
+  adminReportsCache = null;
+  await openAdminListPanel('reports');
+  refreshAdminListCtl();
+}
+// 確定待ちのポイント（評価）の承認／却下
+async function admDecidePoint(k, approve) {
+  const r = adminPointsCache && adminPointsCache[k];
+  if (!r) return;
+  if (!confirm(`${r.display_name}さんの「${r.category}」（+${r.amount}pt）を${approve ? '承認' : '却下'}しますか？`)) return;
+  const { data, error } = await getSupabaseClient().rpc('admin_decide_point', { p_id: r.id, p_approve: !!approve });
+  if (error || !data || !data.ok) { alert('処理できませんでした：' + ((error && error.message) || (data && data.error) || '')); return; }
+  try { showEvalToast(approve ? '✅ 承認してポイントを付けました' : '❌ 却下しました'); } catch(e) {}
+  adminReportsCache = null;
+  await openAdminListPanel('evals');
+  refreshAdminListCtl();
+}
+// 開発者モード（自分のアカウントだけ）
+async function openAdminDevMode() {
+  const { data } = await getSupabaseClient().rpc('get_my_profile');
+  const hide = !!(data && data.hide_from_ranking), bypass = !!(data && data.dev_bypass_rank);
+  const row = (key, title, sub, on) => `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 2px;border-bottom:1px solid var(--border);">
+      <div><div style="font-size:13px;font-weight:700;color:var(--text);">${title}</div><div style="font-size:11px;color:var(--text-light);margin-top:2px;">${sub}</div></div>
+      <button onclick="admToggleDev('${key}', ${!on})" style="flex-shrink:0;border:none;border-radius:16px;padding:8px 16px;font-size:12px;font-weight:700;cursor:pointer;background:${on ? '#c0392b' : '#e5e5e5'};color:${on ? '#fff' : '#555'};">${on ? 'ON' : 'OFF'}</button>
+    </div>`;
+  adminSheet('admin-dev-modal', `${adminSheetHeader('🛠 開発者モード（自分のアカウントだけ）', 'admin-dev-modal')}
+    ${row('hide', 'ランキング非表示', '達成率・推しファン・トップ貢献者バッジの集計から自分を外す', hide)}
+    ${row('bypass', 'ランク制限を無視', 'ルート最適化などランク限定の機能を確認用に全部使えるようにする', bypass)}`);
+}
+async function admToggleDev(key, on) {
+  const { data: cur } = await getSupabaseClient().rpc('get_my_profile');
+  const hide = key === 'hide' ? on : !!(cur && cur.hide_from_ranking);
+  const bypass = key === 'bypass' ? on : !!(cur && cur.dev_bypass_rank);
+  const { data, error } = await getSupabaseClient().rpc('admin_set_my_dev_flags', { p_hide_from_ranking: hide, p_dev_bypass_rank: bypass });
+  if (error || !data || !data.ok) { alert('変更できませんでした：' + ((error && error.message) || '')); return; }
+  try { hideFromRankingActive = hide; devBypassRankActive = bypass; } catch(e) {}
+  openAdminDevMode();
 }
 function refreshAdminListCtl() {
   // Googleマップはボタンを少し遅れて画面に入れるので、作ったときの要素を直接使う
@@ -7529,7 +7592,7 @@ function refreshAdminListCtl() {
       ctl.style.position = 'relative';
       ctl.appendChild(dot);
     }
-    const nAlert = reports.length + Object.keys(adminFlags).length;
+    const nAlert = reports.length + (adminPointsCache ? adminPointsCache.length : 0) + Object.keys(adminFlags).length;
     dot.textContent = nAlert > 99 ? '99+' : String(nAlert);
     dot.style.display = nAlert ? 'block' : 'none';
   });
@@ -7538,7 +7601,8 @@ function refreshAdminListCtl() {
 setInterval(() => { if (adminEditorFlag === true && document.visibilityState === 'visible') refreshAdminListCtl(); }, 5 * 60 * 1000);
 
 const ADMIN_LIST_DEFS = [
-  { key: 'reports', label: '📮 報告' },
+  { key: 'reports', label: '📮 承認待ち' },
+  { key: 'evals', label: '⏳ 評価' },
   { key: 'draft', label: '🚧 仮登録', test: s => s.is_draft },
   { key: 'nophoto', label: '📷 写真なし', test: s => !s.image_url },
   { key: 'allmember', label: '👥 メンバー全員', test: s => !s.member || s.member === '全員' },
@@ -7550,17 +7614,18 @@ const ADMIN_LIST_DEFS = [
 ];
 async function openAdminListPanel(tab) {
   if (tab) adminListTab = tab;
-  if (adminListTab === 'reports' && adminReportsCache === null) await fetchAdminReports();
+  if ((adminListTab === 'reports' || adminListTab === 'evals') && adminReportsCache === null) await fetchAdminReports();
   const cur = ADMIN_LIST_DEFS.find(d => d.key === adminListTab) || ADMIN_LIST_DEFS[2];
   const tabs = ADMIN_LIST_DEFS.map(d => {
-    const cnt = d.key === 'reports' ? (adminReportsCache ? adminReportsCache.length : '…') : SPOTS.filter(d.test).length;
+    const cnt = d.key === 'reports' ? (adminReportsCache ? adminReportsCache.length : '…') : d.key === 'evals' ? (adminPointsCache ? adminPointsCache.length : '…') : SPOTS.filter(d.test).length;
     const on = d.key === cur.key;
     return `<button onclick="openAdminListPanel('${d.key}')" style="border:1.5px solid ${on ? '#c0392b' : 'var(--border)'};background:${on ? '#c0392b' : '#fff'};color:${on ? '#fff' : 'var(--text-mid)'};border-radius:16px;padding:6px 10px;font-size:12px;font-weight:700;cursor:pointer;">${d.label} ${cnt}</button>`;
   }).join('');
   let body = '';
   if (cur.key === 'reports') {
     const typeLabel = { location_correction: '📍 位置の修正', wrong_report: '🛡️ 誤情報', new_spot: '🏆 新規スポット投稿' };
-    body = `<div style="font-size:11px;color:var(--text-light);line-height:1.6;margin:2px 2px 6px;">承認・却下（ポイント付与）は管理ダッシュボードで行ってください。ここでの操作は報告の状態を変えないので、ダッシュボードで処理するまで一覧に残ります。</div>`
+    const btn = (k, ok, label) => `<button onclick="admDecideSubmission(${k}, ${ok})" style="border:none;background:${ok ? '#1a7f3c' : '#9a9a9a'};color:#fff;border-radius:10px;padding:7px 12px;font-size:12px;font-weight:700;cursor:pointer;">${label}</button>`;
+    body = `<div style="font-size:11px;color:var(--text-light);line-height:1.6;margin:2px 2px 6px;">ファンからの投稿・報告です。「承認」で地図への登録やピンの移動とポイントの付与まで行います。</div>`
       + (adminReportsCache.length ? adminReportsCache.map((r, k) => {
         const target = r.target_spot_name || r.spot_name || '';
         const spot = SPOTS.find(s => s.name === target);
@@ -7573,13 +7638,31 @@ async function openAdminListPanel(tab) {
           </div>
           <div style="font-size:13px;font-weight:700;color:var(--text);margin-top:3px;">${escHtml(target)}${spot && spot.no != null ? ' <span style="font-size:11px;color:var(--purple-mid);">No.' + spot.no + '</span>' : ''}</div>
           ${r.description ? `<div style="font-size:12px;color:var(--text-mid);margin-top:3px;white-space:pre-wrap;">${escHtml(r.description)}</div>` : ''}
-          ${r.type === 'new_spot' && r.address ? `<div style="font-size:11px;color:var(--text-light);margin-top:2px;">📍 ${escHtml(r.address)}</div>` : ''}
+          ${r.type === 'new_spot' ? `<div style="font-size:11px;color:var(--text-light);margin-top:2px;">${escHtml(r.category || '')}・👥 ${escHtml(r.member || '')}${r.lat != null ? ` ・<a href="https://www.google.com/maps?q=${Number(r.lat)},${Number(r.lng)}" target="_blank" rel="noopener" style="color:var(--purple-mid);">地図で位置を確認</a>` : ''}</div>` : ''}
+          ${r.type === 'new_spot' && r.image_url ? `<img src="${escHtml(r.image_url)}" alt="" style="width:100%;max-width:220px;border-radius:10px;margin-top:6px;display:block;">` : ''}
+          ${r.type === 'new_spot' && r.source_url ? `<a href="${escHtml(r.source_url)}" target="_blank" rel="noopener" style="font-size:11px;color:var(--purple-mid);display:inline-block;margin-top:4px;">🔗 出典を開く</a>` : ''}
+          ${r.type === 'location_correction' && r.lat != null ? `<a href="https://www.google.com/maps?q=${Number(r.lat)},${Number(r.lng)}" target="_blank" rel="noopener" style="font-size:11px;color:var(--purple-mid);display:inline-block;margin-top:4px;">🗺️ 報告された位置を地図で確認</a>` : ''}
           <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">
             ${spot ? `<button data-spot-name="${escHtml(spot.name)}" onclick="closeAdminSheet('admin-list-modal');jumpToSpotFromFeed(this)" style="border:1.5px solid var(--border);background:#fff;color:var(--purple-deep);border-radius:10px;padding:7px 10px;font-size:12px;font-weight:700;cursor:pointer;">スポットを見る</button>` : ''}
-            ${r.type === 'location_correction' && spot && r.lat != null ? (done ? '<span style="font-size:12px;color:#1a7f3c;font-weight:700;padding:7px 0;">✅ ピンを移動しました</span>' : `<button onclick="applyAdminReportLocation(${k})" style="border:none;background:#c0392b;color:#fff;border-radius:10px;padding:7px 10px;font-size:12px;font-weight:700;cursor:pointer;">📍 この位置にピンを移動</button>`) : ''}
+            ${btn(k, true, r.type === 'new_spot' ? '✅ 承認して登録' : r.type === 'location_correction' ? '✅ ピンを移動して承認' : '✅ 確定')}
+            ${btn(k, false, '❌ 却下')}
           </div>
         </div>`;
       }).join('') : '<div style="padding:24px;text-align:center;color:var(--text-light);font-size:13px;">未処理の報告はありません 🎉</div>');
+  } else if (cur.key === 'evals') {
+    body = `<div style="font-size:11px;color:var(--text-light);line-height:1.6;margin:2px 2px 6px;">確定待ちのポイント（SNSで確認・誤情報の報告など）です。「承認」でポイントが付きます。</div>`
+      + ((adminPointsCache || []).length ? adminPointsCache.map((r, k) => `<div style="padding:10px 4px;border-bottom:1px solid var(--border);">
+          <div style="display:flex;gap:6px;align-items:center;">
+            <span style="font-size:13px;font-weight:700;color:var(--text);">${escHtml(r.display_name)} さん</span>
+            <span style="font-size:11px;color:var(--text-light);margin-left:auto;">${r.created_at ? escHtml(new Date(r.created_at).toLocaleDateString('ja-JP')) : ''}</span>
+          </div>
+          <div style="font-size:12px;color:var(--text-mid);margin-top:3px;">📍 ${escHtml(r.spot_name || '')}</div>
+          <div style="font-size:12px;color:var(--text-mid);margin-top:2px;">${escHtml(r.category || '')} <b style="color:#1a7f3c;">+${Number(r.amount) || 0}pt</b></div>
+          <div style="display:flex;gap:6px;margin-top:8px;">
+            <button onclick="admDecidePoint(${k}, true)" style="border:none;background:#1a7f3c;color:#fff;border-radius:10px;padding:7px 12px;font-size:12px;font-weight:700;cursor:pointer;">✅ 承認</button>
+            <button onclick="admDecidePoint(${k}, false)" style="border:none;background:#9a9a9a;color:#fff;border-radius:10px;padding:7px 12px;font-size:12px;font-weight:700;cursor:pointer;">❌ 却下</button>
+          </div>
+        </div>`).join('') : '<div style="padding:24px;text-align:center;color:var(--text-light);font-size:13px;">確定待ちの評価はありません 🎉</div>');
   } else {
     const list = SPOTS.filter(cur.test).sort((a, b) => (a.no == null ? 99999 : a.no) - (b.no == null ? 99999 : b.no));
     body = list.map(s => `<div data-spot-name="${escHtml(s.name)}" onclick="closeAdminSheet('admin-list-modal');jumpToSpotFromFeed(this)" style="display:flex;gap:10px;align-items:center;padding:10px 4px;border-bottom:1px solid var(--border);cursor:pointer;">
@@ -7612,8 +7695,9 @@ async function openAdminListPanel(tab) {
       <button onclick="closeAdminSheet('admin-list-modal');openFbAdmin('ux')" style="flex:1;border:1.5px solid var(--border);background:#fff;color:var(--purple-deep);border-radius:12px;padding:10px;font-size:13px;font-weight:700;cursor:pointer;">📉 つまずき</button>
     </div>
     <button onclick="closeAdminSheet('admin-list-modal');openAdminFounders()" style="width:100%;border:1.5px solid #d4a017;background:#fffbe6;color:#8a6d00;border-radius:12px;padding:10px;font-size:13px;font-weight:700;cursor:pointer;margin-bottom:10px;">🏅 創設メンバーの認定（Xログインした人の一覧）</button>
+    <button onclick="closeAdminSheet('admin-list-modal');openAdminDevMode()" style="width:100%;border:1.5px solid var(--border);background:#fff;color:var(--purple-deep);border-radius:12px;padding:10px;font-size:13px;font-weight:700;cursor:pointer;margin-bottom:10px;">🛠 開発者モード（ランキング非表示・ランク制限を無視）</button>
     <button onclick="closeAdminSheet('admin-list-modal');openAdminThumbs()" style="width:100%;border:1.5px solid var(--border);background:#fff;color:var(--purple-deep);border-radius:12px;padding:10px;font-size:13px;font-weight:700;cursor:pointer;margin-bottom:10px;">🖼️ 一覧用の小さい写真を作る（通信量の節約）</button>
-    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;">${tabs}${cur.key === 'reports' ? `<button onclick="adminReportsCache=null;openAdminListPanel('reports');refreshAdminListCtl()" style="border:none;background:none;font-size:12px;color:var(--purple-mid);cursor:pointer;">↻ 更新</button>` : ''}</div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;">${tabs}${(cur.key === 'reports' || cur.key === 'evals') ? `<button onclick="adminReportsCache=null;openAdminListPanel('${cur.key}');refreshAdminListCtl()" style="border:none;background:none;font-size:12px;color:var(--purple-mid);cursor:pointer;">↻ 更新</button>` : ''}</div>
     <div>${body}</div>`);
 }
 async function applyAdminReportLocation(k) {
@@ -9811,15 +9895,10 @@ async function submitNewSpot() {
       const monthlyLimit = SUBMIT_MONTHLY_LIMITS[currentUserRank] ?? SUBMIT_MONTHLY_LIMITS.bronze;
       const now = new Date();
       const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
-      const cres = await fetch(`${SUPABASE_URL}/rest/v1/submissions?submitter_id=eq.${uid}&type=eq.new_spot&created_at=gte.${monthStart}&select=id`, {
-        headers: {
-          'apikey': SUPABASE_ANON_KEY,
-          'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
-          'Prefer': 'count=exact',
-        }
-      });
-      const crange = cres.headers.get('content-range'); // 例: "0-1/3"
-      const usedCount = crange ? parseInt(crange.split('/')[1], 10) : (await cres.json()).length;
+      // 承認待ちの投稿は本人と管理者しか読めないため、本人のログイン情報で数える（2026-11-29）
+      const { count: cnt } = await getSupabaseClient().from('submissions').select('id', { count: 'exact', head: true })
+        .eq('submitter_id', uid).eq('type', 'new_spot').gte('created_at', monthStart);
+      const usedCount = cnt || 0;
       if (usedCount >= monthlyLimit) {
         const tierName = (RANK_TIERS.find(t => t.key === currentUserRank) || {}).name || (currentUserRank === 'premium' ? 'プレミアム' : 'ブロンズ');
         showPostError('⚠️ 今月の投稿上限（' + tierName + 'ランク：月' + monthlyLimit + '件）に達しています。来月またお願いします。');
