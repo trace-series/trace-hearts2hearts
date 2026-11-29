@@ -4875,7 +4875,7 @@ async function noticeSyncFromAccount() {
   const ses = await _noticeSession();
   if (!ses) return false;
   try {
-    const { data, error } = await getSupabaseClient().from('profiles').select('notice_prefs').eq('id', ses.user.id).single();
+    const { data, error } = await getSupabaseClient().rpc('get_my_profile');
     if (!error && data && data.notice_prefs && typeof data.notice_prefs === 'object') {
       _noticeSave(NOTICE_PREFS_KEY, Object.assign(_noticeLoad(NOTICE_PREFS_KEY), data.notice_prefs));
     }
@@ -5387,27 +5387,15 @@ async function loadFeed() {
   let visits = [];
   try {
     const client = getSupabaseClient();
-    const { data: vdata, error: verr } = await client
-      .from('visit_log')
-      .select('id, user_id, spot_name, visited_at, likes_count')
-      .order('visited_at', { ascending: false })
-      .limit(FEED_MAX_ITEMS);
+    // 巡礼記録は本人以外読めないようにしたため、タイムライン用の関数で読む（名前を出さない人は「巡礼者」）
+    const { data: vdata, error: verr } = await client.rpc('feed_visits', { p_limit: FEED_MAX_ITEMS });
     if (verr) console.warn('visit_log取得エラー:', verr);
     if (Array.isArray(vdata) && vdata.length) {
-      const userIds = [...new Set(vdata.map(v => v.user_id).filter(Boolean))];
-      let nameMap = {};
-      if (userIds.length) {
-        const { data: pdata } = await client
-          .from('profiles')
-          .select('id, display_name, hide_name_in_feed')
-          .in('id', userIds);
-        if (Array.isArray(pdata)) pdata.forEach(p => { nameMap[p.id] = p.hide_name_in_feed ? null : p.display_name; });
-      }
       visits = vdata.map(v => ({
         feedType: 'visit',
         id: v.id,
         spot_name: v.spot_name,
-        display_name: nameMap[v.user_id] || '巡礼者',
+        display_name: v.display_name || '巡礼者',
         created_at: v.visited_at,
         likes_count: v.likes_count || 0,
       }));
@@ -9516,7 +9504,7 @@ function checkGpsBonus(spot) {
         distEl.textContent = `現在地から ${distKm} km 🎉 GPS到達ボーナス +${GPS_BONUS_PT}pt！`;
         distEl.style.color = '#15803d';
         distEl.style.fontWeight = '700';
-        addPendingPoint(spot.name, '📡 GPS到達ボーナス（200m以内）', GPS_BONUS_PT, true);
+        addPendingPoint(spot.name, '📡 GPS到達ボーナス（200m以内）', GPS_BONUS_PT, true, 'gps', GPS_BONUS_PT, 1);
         showEvalToast(`🎉 GPS到達ボーナス +${GPS_BONUS_PT}pt 獲得！`);
         setTimeout(() => {
           distEl.style.color = '';
@@ -10624,12 +10612,7 @@ async function incrementSpotLikes(dbId) {
     client.auth.getSession().then(async ({ data }) => {
       const session = data && data.session;
       if (!session) { window._reportVisitInProgress = false; return; }
-      const userId = session.user.id;
-      const { data: profile } = await client.from('profiles').select('points, visited_spots, referred_by').eq('id', userId).single();
-      if (!profile) { window._reportVisitInProgress = false; return; }
-      const visited = profile.visited_spots || [];
-      const isFirstEverReport = visited.length === 0;
-      if (visited.includes(spotId)) {
+      if (Array.isArray(myVisitedSpots) && myVisitedSpots.includes(spotId)) {
         alert('このスポットはすでに巡礼済みです。');
         window._reportVisitInProgress = false;
         return;
@@ -10648,27 +10631,33 @@ async function incrementSpotLikes(dbId) {
       const multiplier = isBdMemberForVisit ? bdEventForVisit.multiplier : 1;
       const eventMultiplier = (typeof getEventMultiplier === 'function') ? getEventMultiplier() : 1;
       const oshiMultiplier = (typeof getOshiMultiplier === 'function') ? getOshiMultiplier(currentSpot.member) : 1;
-      const basePoints = 100;
+      const basePoints = 100; // 表示用の目安（実際の付与はデータベース側の report_visit が 100pt × 倍率で行う）
       const spotBoostForVisit = (typeof getSpotBoost === 'function') ? getSpotBoost(currentSpot) : null;
       const spotBoostMultiplier = spotBoostForVisit ? spotBoostForVisit.multiplier : 1;
-      const earned = Math.round(basePoints * multiplier * eventMultiplier * oshiMultiplier * spotBoostMultiplier);
-      const newPoints = (profile.points || 0) + earned;
-      const newVisited = [...visited, spotId];
-      const { error: updateError } = await client.from('profiles').update({ points: newPoints, visited_spots: newVisited }).eq('id', userId);
-      if (updateError) { alert('保存エラー: ' + updateError.message); window._reportVisitInProgress = false; return; }
-      // 行動分析用：いつ・どこで巡礼したかのログ（ヒートマップ・動線分析用。失敗してもメイン処理は止めない）
-      client.from('visit_log').insert({
-        user_id: userId, spot_name: currentSpot.name, visited_at: new Date().toISOString(),
-        lat: (typeof visitLat === 'number') ? visitLat : null,
-        lng: (typeof visitLng === 'number') ? visitLng : null,
-      }).then().catch(function(e) {
-        console.warn('visit_log insert error:', e);
+      const totalMultiplier = multiplier * eventMultiplier * oshiMultiplier * spotBoostMultiplier;
+      // ポイント・巡礼済み・巡礼記録はデータベース側の関数でまとめて保存する（2026-11-29 セキュリティ修正：
+      // 以前はアプリが計算したポイントをそのまま書き込んでいたため、誰でも点数を書き換えられた）
+      const { data: res, error: rpcError } = await client.rpc('report_visit', {
+        p_spot_id: spotId, p_lat: visitLat, p_lng: visitLng, p_multiplier: totalMultiplier,
       });
+      if (rpcError || !res) { alert('保存エラー: ' + ((rpcError && rpcError.message) || '不明なエラー')); window._reportVisitInProgress = false; return; }
+      if (!res.ok) {
+        const msg = {
+          already: 'このスポットはすでに巡礼済みです。',
+          too_far: '現在地がスポットから離れすぎています（約' + (res.distance || '?') + 'm）。現地で改めて報告してください。',
+          no_profile: 'プロフィールが見つかりませんでした。アプリを開き直してから、もう一度お試しください。',
+        }[res.error] || ('巡礼を記録できませんでした（' + res.error + '）');
+        alert(msg);
+        window._reportVisitInProgress = false;
+        return;
+      }
+      const earned = res.earned;
+      if (Array.isArray(myVisitedSpots) && !myVisitedSpots.includes(spotId)) myVisitedSpots.push(spotId);
       // スポットの巡礼報告カウント（likes_count）を+1
       incrementSpotLikes(currentSpot.db_id);
-      // 友達紹介：初回の巡礼報告完了時のみ、紹介者に+50pt
-      if (isFirstEverReport && profile.referred_by) {
-        awardReferralBonus(profile.referred_by);
+      // 友達紹介：初回の巡礼報告完了時のみ、紹介者に+50pt（紹介者の確認もデータベース側で行う）
+      if (res.first_ever) {
+        awardReferralBonus(true);
       }
       alert('巡礼を記録しました！ +' + earned + 'pt獲得');
       toggleCard();
@@ -10733,7 +10722,7 @@ function shareX() {
       const posted = confirm(`#TraceHearts2Hearts をつけて投稿しましたか？\n\n投稿していれば「OK」を押してポイントを受け取ってください。`);
       if (posted && !hasXShareBonusReceived(spotName)) {
         recordXShareBonus(spotName);
-        addPendingPoint(spotName, '𝕏 #TraceHearts2Heartsシェア', X_SHARE_BONUS_PT, true);
+        addPendingPoint(spotName, '𝕏 #TraceHearts2Heartsシェア', X_SHARE_BONUS_PT, true, 'xshare', X_SHARE_BONUS_PT, 1);
         showEvalToast(`𝕏 シェアありがとう！ +${X_SHARE_BONUS_PT}pt 獲得！`);
       }
     }, 300);
@@ -11480,7 +11469,7 @@ function showLangComingSoon() {
     if (spotBoost) notes.push(spotBoost.label || spotBoost.emoji);
     const multiplierNote = multiplier > 1 ? ` (×${multiplier.toFixed(1)} ${notes.join('・')})` : '';
     // 現地系（GPS確認済み）は即時付与。リモート確認・誤情報報告系は引き続き確定待ち。
-    addPendingPoint(currentSpot.name, labelMap[type] + multiplierNote, finalPt, ONSITE_TYPES.has(type));
+    addPendingPoint(currentSpot.name, labelMap[type] + multiplierNote, finalPt, ONSITE_TYPES.has(type), type, basePt, multiplier);
 
     // スコア表示を一瞬色変え
     const scoreEl = document.getElementById('card-trust-score');
@@ -11990,7 +11979,8 @@ function loadProfileData() {
   sb.auth.getSession().then(function(res) {
     var session = res.data && res.data.session;
     if (!session) return;
-    sb.from("profiles").select("points, visited_spots, referral_count, is_founder, hide_from_ranking, dev_bypass_rank").eq("id", session.user.id).single()
+    // 自分のプロフィールは本人用の関数で読む（非公開の項目は他の人から読めないようにしたため）
+    sb.rpc("get_my_profile")
       .then(function(r) {
         if (!r.data) return;
           if (r.data.is_founder) {
@@ -12422,28 +12412,10 @@ function renderOshiRankingList(member, period) {
   list.innerHTML = '<div style="text-align:center;padding:30px;color:var(--text-light);">読み込み中...</div>';
   const cutoff = getPeriodCutoffISO(period);
   const client = getSupabaseClient();
-  let visitQuery = client.from('visit_log').select('user_id, spot_name, visited_at');
-  if (cutoff) visitQuery = visitQuery.gte('visited_at', cutoff);
-  Promise.all([
-    visitQuery,
-    client.from('profiles').select('id, display_name, oshi1, oshi2')
-  ]).then(function(results) {
-    const visits = (results[0] && results[0].data) || [];
-    const profiles = (results[1] && results[1].data) || [];
-    const profileMap = {};
-    profiles.forEach(function(p) { profileMap[p.id] = p; });
-    const userCounts = {};
-    visits.forEach(function(v) {
-      const p = profileMap[v.user_id];
-      if (member !== 'all') {
-        if (!p || (p.oshi1 !== member && p.oshi2 !== member)) return;
-      }
-      userCounts[v.user_id] = (userCounts[v.user_id] || 0) + 1;
-    });
-    let rows = Object.keys(userCounts).map(function(uid) {
-      const p = profileMap[uid];
-      return { name: (p && p.display_name) || '巡礼者', count: userCounts[uid] };
-    });
+  // 集計はデータベース側の関数で行う（巡礼記録は本人以外読めないようにしたため。ランキングに出さない人は除外済み）
+  client.rpc('ranking_user_counts', { p_since: cutoff || null, p_member: member === 'all' ? null : member }).then(function(res) {
+    if (res.error) throw res.error;
+    let rows = (res.data || []).map(function(r) { return { name: r.display_name || '巡礼者', count: Number(r.cnt) || 0 }; });
     rows = rows.sort(function(a, b) { return b.count - a.count; }).slice(0, 20);
     if (!rows.length) { list.innerHTML = emptyHtml; return; }
     let html = '';
@@ -12514,12 +12486,11 @@ function renderSpotRanking(period) {
   var isEvent = period && period.startsWith('event:');
   var cutoff = isEvent ? null : getPeriodCutoffISO(period);
   var client = getSupabaseClient();
-  var query = client.from('visit_log').select('spot_name, visited_at');
-  if (cutoff) query = query.gte('visited_at', cutoff);
-  query.then(function(r) {
-    var rows = r.data || [];
+  // スポットごとの巡礼数だけをデータベース側の関数で数える（誰が行ったかは読まない）
+  client.rpc('ranking_spot_counts', { p_since: cutoff || null }).then(function(r) {
+    if (r.error) throw r.error;
     var counts = {};
-    rows.forEach(function(row) { counts[row.spot_name] = (counts[row.spot_name] || 0) + 1; });
+    (r.data || []).forEach(function(row) { counts[row.spot_name] = Number(row.cnt) || 0; });
     var ranked = SPOTS.map(function(s) { return { spot: s, count: counts[s.name] || 0 }; })
       .filter(function(x) { return x.count > 0; })
       .sort(function(a, b) { return b.count - a.count; })
@@ -12602,12 +12573,13 @@ function renderAchievementRanking() {
   list.innerHTML = '<div style="text-align:center;padding:30px;color:var(--text-light);">読み込み中...</div>';
   var client = getSupabaseClient();
   var totalSpots = SPOTS.length;
-  client.from('profiles').select('id, display_name, avatar_url, visited_spots, hide_from_ranking').then(function(r) {
-    var rows = (r.data || []).filter(function(p) { return !p.hide_from_ranking; });
-    var ranked = rows.map(function(p) {
-      var count = (p.visited_spots || []).length;
+  // 巡礼済みスポットの一覧は本人以外読めないようにしたため、件数だけをデータベース側の関数で受け取る
+  client.rpc('ranking_achievement').then(function(r) {
+    if (r.error) throw r.error;
+    var ranked = (r.data || []).map(function(p) {
+      var count = Number(p.cnt) || 0;
       var rate = totalSpots > 0 ? Math.round((count / totalSpots) * 1000) / 10 : 0;
-      return { name: p.display_name || '匿名ユーザー', icon: p.avatar_url || '👤', count: count, rate: rate };
+      return { name: p.display_name || '匿名ユーザー', icon: '👤', count: count, rate: rate };
     })
       .filter(function(x) { return x.count > 0; })
       .sort(function(a, b) { return b.rate - a.rate || b.count - a.count; })
@@ -12661,26 +12633,16 @@ function buildOshiRanking() {
   wrap.innerHTML = '<div style="text-align:center;padding:30px;color:var(--text-light);">読み込み中...</div>';
 
   const client = getSupabaseClient();
-  Promise.all([
-    client.from('visit_log').select('user_id'),
-    client.from('profiles').select('id, display_name, oshi1, oshi2, hide_from_ranking')
-  ]).then(function(results) {
-    const visits = (results[0] && results[0].data) || [];
-    const profiles = ((results[1] && results[1].data) || []).filter(function(p) { return !p.hide_from_ranking; });
-    const profileMap = {};
-    profiles.forEach(function(p) { profileMap[p.id] = p; });
-
-    // ユーザーごとの総巡礼報告数を集計
-    const userVisitCounts = {};
-    visits.forEach(function(v) {
-      userVisitCounts[v.user_id] = (userVisitCounts[v.user_id] || 0) + 1;
-    });
+  // ユーザーごとの巡礼数はデータベース側の関数で数える（ランキングに出さない人は除外済み）
+  client.rpc('ranking_user_counts', { p_since: null, p_member: null }).then(function(res) {
+    if (res.error) throw res.error;
+    const fansAll = res.data || [];
 
     // メンバーごとに「そのメンバーを推し（1推し or 2推し、区別なし）にしているユーザー」の上位3名を抽出
     const topFansByMember = {};
     GROUP_CONFIG.members.forEach(function(m) {
-      const fans = profiles.filter(function(p) { return p.oshi1 === m.name || p.oshi2 === m.name; })
-        .map(function(p) { return { name: p.display_name || '巡礼者', count: userVisitCounts[p.id] || 0 }; })
+      const fans = fansAll.filter(function(p) { return p.oshi1 === m.name || p.oshi2 === m.name; })
+        .map(function(p) { return { name: p.display_name || '巡礼者', count: Number(p.cnt) || 0 }; })
         .filter(function(f) { return f.count > 0; })
         .sort(function(a, b) { return b.count - a.count; })
         .slice(0, 3);
@@ -12874,30 +12836,20 @@ function loadUserData(data) {
 // evalSpot 後に自動保存（既存関数をラップ）
 const _origEvalSpot = evalSpot;
 // evalSpot は既に定義済みなので、保存フックを追加
-function addPendingPoint(spotName, typeLabel, pt, applyNow) {
+// ポイントの記録と付与はデータベース側の関数 award_points で行う（2026-11-29 セキュリティ修正）。
+//  ・点数の上限、即時付与か確定待ちか、1スポット1種類1回の判定は、すべてデータベース側で決める
+//  ・kind：'gps' / 'xshare' / 評価の種類（visited・matched・sns など）
+function addPendingPoint(spotName, typeLabel, pt, applyNow, kind, basePt, multiplier) {
   getSupabaseClient().auth.getUser().then(({ data }) => {
     if (!data.user) return;
-    getSupabaseClient().from('point_log').insert({
-      user_id: data.user.id,
-      category: typeLabel,
-      amount: pt,
-      spot_name: spotName,
-      status: applyNow ? 'confirmed' : 'pending',
-      created_at: new Date().toISOString()
-    }).then(({ error }) => {
-      if (error) console.error('point_log insert error:', error);
+    getSupabaseClient().rpc('award_points', {
+      p_kind: kind, p_spot_name: spotName, p_label: typeLabel,
+      p_base: (typeof basePt === 'number') ? basePt : pt,
+      p_multiplier: (typeof multiplier === 'number') ? multiplier : 1,
+    }).then(({ data: r, error }) => {
+      if (error) console.error('award_points error:', error);
+      else if (r && !r.ok && r.error !== 'already') console.warn('award_points:', r.error);
     });
-    // applyNow=true の場合、即時付与としてポイント総数にも反映する
-    // （GPS到達ボーナス／Xシェアなど「獲得しました」と即時表示するもの向け。
-    //   評価(GOOD/BAD)系は「確定待ち」設計のため対象外）
-    if (applyNow) {
-      getSupabaseClient().from('profiles').select('points').eq('id', data.user.id).single().then(function(r) {
-        const current = (r.data && r.data.points) || 0;
-        getSupabaseClient().from('profiles').update({ points: current + pt }).eq('id', data.user.id).then().catch(function(e) {
-          console.warn('points update error:', e);
-        });
-      }).catch(function(e) { console.warn('points fetch error:', e); });
-    }
   });
 }
 
