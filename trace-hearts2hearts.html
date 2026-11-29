@@ -3536,7 +3536,7 @@ border-radius: 10px; padding: 9px 16px; min-height: 44px; display: inline-flex; 
         <span class="pr-pt pr-pt-good">+30 pt</span>
       </div>
       <div class="pr-row">
-        <span class="pr-label" style="color:var(--text-light);font-size:11px;">紹介ポイントは、自分自身も巡礼に参加している場合のみ加算されます</span>
+        <span class="pr-label" style="color:var(--text-light);font-size:11px;">紹介ポイントは、あなたと友達の両方がXでログインしていて、あなた自身も巡礼に参加している場合に加算されます（1日3人まで）</span>
       </div>
     </div>
 
@@ -4321,7 +4321,7 @@ border-radius: 10px; padding: 9px 16px; min-height: 44px; display: inline-flex; 
           <details><summary>巡礼報告（巡礼した！）ができません</summary><div>巡礼報告は現地でのみできます。位置情報の利用を許可し、スポットの近くで「📸 巡礼した！」を押してください。スポットから離れていると報告できません。</div></details>
           <details><summary>写真は誰でも投稿できますか？</summary><div>ログインすれば投稿いただけます。投稿写真は運営の確認・承認を経てから掲載され、内容によっては別の写真に差し替えさせていただく場合があります。未ログイン（匿名）の場合は、地図の閲覧やスポットの評価は可能ですが、投稿などの一部機能は制限されます。</div></details>
           <details><summary>推し設定をすると何が変わりますか？</summary><div>1推し・2推しに設定したメンバーのスポットを評価・報告すると、獲得ポイントに倍率がかかります（1推し1.5倍／2推し1.2倍）。また、推しメンランキングにも反映されます。</div></details>
-          <details><summary>「友達を紹介」はどんな仕組みですか？</summary><div>マイページの「友達を紹介」から紹介リンクをコピーして友達に送ってください。友達がそのリンクから登録し、初めての巡礼報告をすると、紹介したあなたに+50pt（紹介人数に応じてボーナスも加算）が入ります。友達側への特典はありません。</div></details>
+          <details><summary>「友達を紹介」はどんな仕組みですか？</summary><div>マイページの「友達を紹介」から紹介リンクをコピーして友達に送ってください。友達がそのリンクから登録し、初めての巡礼報告をすると、紹介したあなたに+50pt（紹介人数に応じてボーナスも加算）が入ります。紹介ポイントは、あなたと友達の両方がXでログインしているときに付きます（1日3人まで）。友達側への特典はありません。</div></details>
           <details><summary>機種変更してもデータは引き継がれますか？</summary><div>X／Googleでログインしていれば、新しい端末で同じアカウントにログインするだけでポイント・投稿・評価履歴・行きたいが自動的に引き継がれます。未ログイン（匿名）で利用していた場合は、設定の「データ引き継ぎ」から引き継ぎコードを発行し、新しい端末でそのコードを入力することで一部のデータを移行できます。</div></details>
         </section>
 
@@ -10741,10 +10741,9 @@ async function incrementSpotLikes(dbId) {
       if (Array.isArray(myVisitedSpots) && !myVisitedSpots.includes(spotId)) myVisitedSpots.push(spotId);
       // スポットの巡礼報告カウント（likes_count）を+1
       incrementSpotLikes(currentSpot.db_id);
-      // 友達紹介：初回の巡礼報告完了時のみ、紹介者に+50pt（紹介者の確認もデータベース側で行う）
-      if (res.first_ever) {
-        awardReferralBonus(true);
-      }
+      // 友達紹介：紹介者にボーナス（2026-11-29：両方がXログイン・1日3人までなどの条件はすべてデータベース側で判定。
+      // 上限で付かなかった場合も次の巡礼報告で付くよう、毎回呼ぶ。付与済みなら何もしない）
+      awardReferralBonus(true);
       alert('巡礼を記録しました！ +' + earned + 'pt獲得');
       toggleCard();
       loadProfileData();
@@ -10836,7 +10835,7 @@ function shareReferralLink() {
   if (!link) { alert('まずログイン（連携）してください。'); return; }
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(link).then(function() {
-      alert('紹介リンクをコピーしました！\n友達に送って、初めての巡礼報告で+50pt獲得します。');
+      alert('紹介リンクをコピーしました！\n友達に送って、初めての巡礼報告で+50pt獲得します。\n※あなたと友達の両方がXでログインしているときに付きます（1日3人まで）');
     }).catch(function() {
       prompt('このリンクをコピーしてください:', link);
     });
