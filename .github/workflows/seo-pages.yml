@@ -33,7 +33,7 @@ jobs:
       - name: Commit if changed
         id: commit
         run: |
-          git add -A spots sitemap.xml
+          git add -A spots sitemap.xml seo/first_seen.json
           if git diff --cached --quiet; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
             echo "変化なし"
