@@ -181,13 +181,59 @@ def page(title, desc, canonical, body, crumbs, jsonld, image=None, prefix=""):
 <link rel="canonical" href="{esc(canonical)}">
 <meta property="og:type" content="article"><meta property="og:title" content="{esc(title)}"><meta property="og:description" content="{esc(desc)}"><meta property="og:url" content="{esc(canonical)}">{og_img}
 <meta name="twitter:card" content="summary_large_image">
-<style>{CSS}</style>{ld}</head>
+<style>{CSS}{ORIG_CSS}</style>{ld}</head>
 <body><header><a href="{prefix}index.html">{esc(CONFIG['group'])}の聖地巡礼｜{esc(CONFIG['app_name'])}</a><div class="crumb">{crumb_html}</div></header>
 <main>{body}</main>
 <footer><p>{esc(CONFIG['app_name'])}は、{esc(CONFIG['group_ja'])}のメンバーが実際に訪れた場所を、出典つきで集めた聖地巡礼マップです。アプリでは、聖地をタップするとそのまま道案内でき、行きたい聖地を選ぶと回る順番も自動で組めます。巡礼の記録やポイントも貯まります。</p>
-<p><a href="{prefix}../{esc(CONFIG['app_file'])}?from=seo">{esc(CONFIG['app_name'])}を開く</a> ／ <a href="{prefix}index.html">聖地の一覧</a> ／ <a href="{prefix}new.html">新着の聖地</a></p></footer>
+<p><a href="{prefix}../{esc(CONFIG['app_file'])}?from=seo">{esc(CONFIG['app_name'])}を開く</a> ／ <a href="{prefix}index.html">聖地の一覧</a> ／ <a href="{prefix}new.html">新着の聖地</a> ／ <a href="{prefix}original.html">Trace独自特定</a></p></footer>
 </body></html>
 """
+
+
+def parse_ts(t):
+    if not t:
+        return None
+    try:
+        return datetime.fromisoformat(t.replace("Z", "+00:00")).astimezone(JST)
+    except ValueError:
+        return None
+
+
+def found_info(s):
+    """独自特定の日時と、元の動画・投稿の公開から特定までの時間"""
+    idt = parse_ts(s.get("identified_at"))
+    pub = parse_ts(s.get("source_published_at"))
+    when = f"{idt:%Y年%-m月%-d日 %H:%M}" if idt else ""
+    took = ""
+    if idt and pub and idt >= pub:
+        mins = int((idt - pub).total_seconds() // 60)
+        if mins < 60:
+            took = f"{max(mins, 1)}分"
+        elif mins < 48 * 60:
+            took = f"{mins // 60}時間{mins % 60}分" if mins % 60 else f"{mins // 60}時間"
+        else:
+            took = f"{mins // 1440}日"
+    return when, took
+
+
+ORIG_CSS = """
+.orig{border:2px solid #d4a017;background:#fffaf0;border-radius:14px;padding:14px 16px;margin:20px 0}
+.orig h2{margin:0 0 4px;color:#8a6500}.orig p.note{margin:0 0 8px;font-size:14px;color:var(--sub)}
+.orig ul.list li{border-top:1px solid #f0e2b8}
+.took{display:inline-block;background:#d4a017;color:#fff;font-weight:700;font-size:13px;border-radius:999px;padding:1px 10px;margin:4px 6px 0 0}
+.when{font-size:13px;color:#8a6500}
+.mark{color:#b8860b;font-size:13px;font-weight:700;margin-left:4px;text-decoration:none}
+"""
+
+
+def orig_li(s, prefix=""):
+    a, b = area_of(s["address"])
+    where = city_of(s["address"]) or b
+    when, took = found_info(s)
+    took_html = f'<span class="took">⚡ 公開から{esc(took)}で特定</span>' if took else ""
+    when_html = f'<span class="when">特定 {esc(when)}</span>' if when else ""
+    return ('<li><a href="%s%s.html">%s</a><div class="meta">%s ／ %s</div><div>%s%s</div></li>' % (
+        prefix, s["no"], esc(clean_name(s["name"])), esc(member_label(s["member"])), esc(where), took_html, when_html))
 
 
 def app_link(no):
@@ -197,8 +243,9 @@ def app_link(no):
 def spot_li(s, prefix=""):
     a, b = area_of(s["address"])
     where = city_of(s["address"]) or b
-    return '<li><a href="%s%s.html">%s</a><div class="meta">%s ／ %s%s</div></li>' % (
-        prefix, s["no"], esc(clean_name(s["name"])), esc(member_label(s["member"])), esc(where),
+    mark = '<span class="mark">🏅独自特定</span>' if s.get("is_trace_original") else ""
+    return '<li><a href="%s%s.html">%s</a>%s<div class="meta">%s ／ %s%s</div></li>' % (
+        prefix, s["no"], esc(clean_name(s["name"])), mark, esc(member_label(s["member"])), esc(where),
         (" ／ " + esc(clean_text(s["series"]))) if s.get("series") else "")
 
 
@@ -291,7 +338,11 @@ def build():
         body = [f'<h1>{esc(name)}</h1>',
                 f'<p class="lead">{esc(who)}の聖地 ／ {esc(city)}{"（閉店・終了）" if closed else ""}</p>']
         if s.get("is_trace_original"):
-            body.append('<p><span class="badge">🏅 Trace独自特定</span>映像や写真の背景から、Traceが独自に場所を割り出した聖地です。</p>')
+            when, took = found_info(s)
+            body.append('<div class="orig"><h2>🏅 Trace独自特定</h2><p class="note">映像や写真の背景（看板・建物・景色）から、Traceが独自に場所を割り出した聖地です。</p>'
+                        + (f'<span class="took">⚡ 元の動画・投稿の公開から{esc(took)}で特定</span>' if took else "")
+                        + (f'<div class="when">特定した日時：{esc(when)}</div>' if when else "")
+                        + '<p class="note" style="margin-top:8px"><a href="original.html">Traceが独自に特定した聖地の一覧へ</a></p></div>')
         if photos:
             body.append('<div class="photos">' + "".join(f'<img src="{esc(p)}" alt="{esc(name)}（{esc(who)}の聖地）写真{i+1}" loading="{"eager" if i == 0 else "lazy"}">' for i, p in enumerate(photos)) + '</div>')
         body.append(f'<a class="cta" href="{esc(app_link(no))}">{esc(CONFIG["app_name"])}でこの聖地を開く<small>タップで道案内・回る順番の自動作成・巡礼記録</small></a>')
@@ -306,6 +357,8 @@ def build():
             body.append(f'<dt>住所</dt><dd>{esc(s["address"])}</dd>')
         if s.get("lat") and s.get("lng"):
             body.append(f'<dt>地図</dt><dd><a href="https://www.google.com/maps/search/?api=1&query={s["lat"]},{s["lng"]}" rel="nofollow">Googleマップで見る</a></dd>')
+        if s.get("is_trace_original") and found_info(s)[0]:
+            body.append(f'<dt>特定した日時</dt><dd>{esc(found_info(s)[0])}（Trace独自特定）</dd>')
         if s.get("source_url"):
             body.append(f'<dt>出典</dt><dd><a href="{esc(s["source_url"])}" rel="nofollow noopener">元の動画・投稿を見る</a></dd>')
         body.append('</dl>')
@@ -369,6 +422,24 @@ def build():
             page(title, desc, canon, "\n".join(body), [(f"{G}の聖地", "../index.html"), (name, None)], ld, prefix="../"))
         written.append((canon, None))
 
+    # Trace独自特定の聖地
+    origs = sorted((x for x in spots if x.get("is_trace_original")),
+                   key=lambda x: (x.get("identified_at") or x.get("created_at") or ""), reverse=True)
+    if origs:
+        canon = f"{base}spots/original.html"
+        title = f"Traceが独自に特定した{G}の聖地（{len(origs)}か所）- {CONFIG['app_name']}"
+        desc = f"映像や写真の背景から、Traceが独自に場所を割り出した{G}の聖地{len(origs)}か所。元の動画・投稿の公開から特定までの時間つき。"
+        body = [f"<h1>🏅 Traceが独自に特定した聖地</h1>",
+                f'<p class="lead">{esc(G)}の映像や写真に映った看板・建物・景色から、Traceが独自に場所を割り出した聖地です。全{len(origs)}か所。特定した日時と、元の動画・投稿が公開されてから特定するまでの時間を載せています。</p>',
+                f'<a class="cta" href="../{esc(CONFIG["app_file"])}?from=seo">{esc(CONFIG["app_name"])}を開く<small>タップで道案内・回る順番の自動作成・巡礼記録</small></a>',
+                '<div class="orig"><ul class="list">' + "".join(orig_li(x) for x in origs) + "</ul></div>",
+                '<p><a href="index.html">すべての聖地の一覧へ</a></p>']
+        ld = [{"@context": "https://schema.org", "@type": "ItemList", "name": f"Traceが独自に特定した{G}の聖地",
+               "itemListElement": [{"@type": "ListItem", "position": i + 1, "url": f"{base}spots/{x['no']}.html", "name": x["name_c"]} for i, x in enumerate(origs)]}]
+        open(os.path.join(out, "original.html"), "w", encoding="utf-8").write(
+            page(title, desc, canon, "\n".join(body), [(f"{G}の聖地", "index.html"), ("Trace独自特定", None)], ld))
+        written.append((canon, None))
+
     # 新着の聖地
     limit_day = (now - timedelta(days=NEW_DAYS)).strftime("%Y-%m-%d")
     fresh = sorted((x for x in spots if x["first_seen"] >= limit_day), key=lambda x: (x["first_seen"], x["no"]), reverse=True)[:NEW_MAX]
@@ -401,6 +472,8 @@ def build():
     body = [f"<h1>{esc(G)}の聖地巡礼まとめ</h1>",
             f'<p class="lead">メンバーが実際に訪れた場所 全{len(spots)}か所（日本{jp}か所・海外{len(spots)-jp}か所）。すべて出典つき。最終更新 {now:%Y年%-m月%-d日}</p>',
             f'<a class="cta" href="../{esc(CONFIG["app_file"])}?from=seo">{esc(CONFIG["app_name"])}を開く<small>タップで道案内・回る順番の自動作成・巡礼記録</small></a>',
+            ('<div class="orig"><h2>🏅 Traceが独自に特定した聖地（%dか所）</h2><p class="note">映像や写真の背景から、Traceが独自に場所を割り出しました。元の動画・投稿の公開から特定までの時間つき。</p><ul class="list">' % len(origs)
+             + "".join(orig_li(x) for x in origs[:5]) + '</ul><p><a href="original.html">独自に特定した聖地をすべて見る</a></p></div>') if origs else "",
             "<h2>新着の聖地</h2><ul class=\"list\">" + "".join(spot_li(x) for x in fresh[:5]) + '</ul><p><a href="new.html">新着の聖地をもっと見る</a></p>',
             "<h2>メンバー別</h2><div class=\"grid\">" + "".join(
                 f'<a href="member/{CONFIG["members"][m]}.html">{esc(m)}<div class="meta">{len(member_map.get(m, []))}か所</div></a>'
@@ -415,7 +488,7 @@ def build():
     written.append((canon, None))
 
     # 消えた（非公開になった）聖地のページを片づける
-    keep = {f"{s['no']}.html" for s in spots} | {"index.html", "new.html"}
+    keep = {f"{s['no']}.html" for s in spots} | {"index.html", "new.html", "original.html"}
     for f in os.listdir(out):
         if f.endswith(".html") and f not in keep:
             os.remove(os.path.join(out, f))
