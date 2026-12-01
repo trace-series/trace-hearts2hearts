@@ -1,0 +1,52 @@
+# Trace H2H 検索用ページを毎日作り直す
+# 公開中の聖地（is_draft=false）を Supabase から読み、spots/ と sitemap.xml を書き出す。
+# 変化があったときだけコミットする。アプリ本体の HTML には触らない。
+name: SEO pages (daily)
+
+on:
+  schedule:
+    - cron: "17 18 * * *"   # 毎日 3:17（日本時間）
+  workflow_dispatch: {}      # GitHub の Actions 画面から手で動かすこともできる
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: seo-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build pages
+        run: python seo/build.py
+
+      - name: Commit if changed
+        id: commit
+        run: |
+          git add -A spots sitemap.xml
+          if git diff --cached --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "変化なし"
+          else
+            git config user.name "trace-seo-bot"
+            git config user.email "trace-seo-bot@users.noreply.github.com"
+            git commit -m "SEO: 検索用ページを更新 ($(TZ=Asia/Tokyo date +%Y-%m-%d))"
+            git push
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Ask GitHub Pages to rebuild
+        if: steps.commit.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${{ github.repository }}/pages/builds" || echo "Pages の再構築依頼に失敗（次の更新で反映されます）"
