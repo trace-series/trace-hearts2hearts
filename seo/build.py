@@ -185,7 +185,7 @@ def page(title, desc, canonical, body, crumbs, jsonld, image=None, prefix=""):
 <body><header><a href="{prefix}index.html">{esc(CONFIG['group'])}の聖地巡礼｜{esc(CONFIG['app_name'])}</a><div class="crumb">{crumb_html}</div></header>
 <main>{body}</main>
 <footer><p>{esc(CONFIG['app_name'])}は、{esc(CONFIG['group_ja'])}のメンバーが実際に訪れた場所を、出典つきで集めた聖地巡礼マップです。アプリでは、聖地をタップするとそのまま道案内でき、行きたい聖地を選ぶと回る順番も自動で組めます。巡礼の記録やポイントも貯まります。</p>
-<p><a href="{prefix}../{esc(CONFIG['app_file'])}?from=seo">{esc(CONFIG['app_name'])}を開く</a> ／ <a href="{prefix}index.html">聖地の一覧</a></p></footer>
+<p><a href="{prefix}../{esc(CONFIG['app_file'])}?from=seo">{esc(CONFIG['app_name'])}を開く</a> ／ <a href="{prefix}index.html">聖地の一覧</a> ／ <a href="{prefix}new.html">新着の聖地</a></p></footer>
 </body></html>
 """
 
@@ -200,6 +200,29 @@ def spot_li(s, prefix=""):
     return '<li><a href="%s%s.html">%s</a><div class="meta">%s ／ %s%s</div></li>' % (
         prefix, s["no"], esc(clean_name(s["name"])), esc(member_label(s["member"])), esc(where),
         (" ／ " + esc(clean_text(s["series"]))) if s.get("series") else "")
+
+
+FIRST_SEEN = os.path.join(ROOT, "seo", "first_seen.json")
+NEW_DAYS = 30      # 新着ページに載せる日数
+NEW_MAX = 40       # 新着ページに載せる最大件数
+
+
+def load_first_seen(spots, today):
+    """聖地ごとに「検索用ページに初めて載った日」を記録する。
+    下書きから公開に変えた日を拾うため、登録日（created_at）ではなくこの記録を使う。
+    記録ファイルが無い最初の1回だけ、登録日で埋める。"""
+    try:
+        seen = json.load(open(FIRST_SEEN, encoding="utf-8"))
+        first_run = False
+    except (FileNotFoundError, ValueError):
+        seen, first_run = {}, True
+    for s in spots:
+        k = str(s["no"])
+        if k not in seen:
+            seen[k] = ((s.get("created_at") or "")[:10] or today) if first_run else today
+    json.dump(dict(sorted(seen.items(), key=lambda x: int(x[0]))), open(FIRST_SEEN, "w", encoding="utf-8"),
+              ensure_ascii=False, indent=0)
+    return seen
 
 
 def build():
@@ -219,6 +242,10 @@ def build():
     os.makedirs(os.path.join(out, "member"), exist_ok=True)
     os.makedirs(os.path.join(out, "series"), exist_ok=True)
     now = datetime.now(JST)
+    today = now.strftime("%Y-%m-%d")
+    seen = load_first_seen(spots, today)
+    for s in spots:
+        s["first_seen"] = seen[str(s["no"])]
     written = []
 
     series_map, member_map, area_map = {}, {}, {}
@@ -342,6 +369,30 @@ def build():
             page(title, desc, canon, "\n".join(body), [(f"{G}の聖地", "../index.html"), (name, None)], ld, prefix="../"))
         written.append((canon, None))
 
+    # 新着の聖地
+    limit_day = (now - timedelta(days=NEW_DAYS)).strftime("%Y-%m-%d")
+    fresh = sorted((x for x in spots if x["first_seen"] >= limit_day), key=lambda x: (x["first_seen"], x["no"]), reverse=True)[:NEW_MAX]
+    if len(fresh) < 10:  # 少ない時期でも空にならないよう、新しい順に10件は出す
+        fresh = sorted(spots, key=lambda x: (x["first_seen"], x["no"]), reverse=True)[:10]
+    canon = f"{base}spots/new.html"
+    title = f"{G}の新着聖地（最終更新 {now:%-m月%-d日}）- {CONFIG['app_name']}"
+    desc = f"{G}の聖地に新しく加わった場所を新しい順に紹介。最新は「{fresh[0]['name_c']}」。毎日自動で更新しています。" if fresh else f"{G}の新着聖地"
+    body = [f"<h1>{esc(G)}の新着聖地</h1>",
+            f'<p class="lead">Traceに新しく加わった聖地を、新しい順に並べています。毎日自動で更新（最終更新 {now:%Y年%-m月%-d日}）</p>',
+            f'<a class="cta" href="../{esc(CONFIG["app_file"])}?from=seo">{esc(CONFIG["app_name"])}を開く<small>タップで道案内・回る順番の自動作成・巡礼記録</small></a>']
+    by_day = {}
+    for x in fresh:
+        by_day.setdefault(x["first_seen"], []).append(x)
+    for d, items in sorted(by_day.items(), reverse=True):
+        dt = datetime.strptime(d, "%Y-%m-%d")
+        body.append(f"<h2>{dt:%Y年%-m月%-d日}に追加（{len(items)}）</h2><ul class=\"list\">" + "".join(spot_li(x) for x in items) + "</ul>")
+    body.append('<p><a href="index.html">すべての聖地の一覧へ</a></p>')
+    ld = [{"@context": "https://schema.org", "@type": "ItemList", "name": f"{G}の新着聖地",
+           "itemListElement": [{"@type": "ListItem", "position": i + 1, "url": f"{base}spots/{x['no']}.html", "name": x["name_c"]} for i, x in enumerate(fresh)]}]
+    open(os.path.join(out, "new.html"), "w", encoding="utf-8").write(
+        page(title, desc, canon, "\n".join(body), [(f"{G}の聖地", "index.html"), ("新着", None)], ld))
+    written.append((canon, None))
+
     # 一覧（入口）
     canon = f"{base}spots/index.html"
     jp = sum(len(v) for (k, _), v in area_map.items() if k == "日本")
@@ -350,6 +401,7 @@ def build():
     body = [f"<h1>{esc(G)}の聖地巡礼まとめ</h1>",
             f'<p class="lead">メンバーが実際に訪れた場所 全{len(spots)}か所（日本{jp}か所・海外{len(spots)-jp}か所）。すべて出典つき。最終更新 {now:%Y年%-m月%-d日}</p>',
             f'<a class="cta" href="../{esc(CONFIG["app_file"])}?from=seo">{esc(CONFIG["app_name"])}を開く<small>タップで道案内・回る順番の自動作成・巡礼記録</small></a>',
+            "<h2>新着の聖地</h2><ul class=\"list\">" + "".join(spot_li(x) for x in fresh[:5]) + '</ul><p><a href="new.html">新着の聖地をもっと見る</a></p>',
             "<h2>メンバー別</h2><div class=\"grid\">" + "".join(
                 f'<a href="member/{CONFIG["members"][m]}.html">{esc(m)}<div class="meta">{len(member_map.get(m, []))}か所</div></a>'
                 for m in CONFIG["members"] if member_map.get(m)) + "</div>",
@@ -363,7 +415,7 @@ def build():
     written.append((canon, None))
 
     # 消えた（非公開になった）聖地のページを片づける
-    keep = {f"{s['no']}.html" for s in spots} | {"index.html"}
+    keep = {f"{s['no']}.html" for s in spots} | {"index.html", "new.html"}
     for f in os.listdir(out):
         if f.endswith(".html") and f not in keep:
             os.remove(os.path.join(out, f))
@@ -374,13 +426,12 @@ def build():
                 os.remove(os.path.join(out, sub_dir, f))
 
     # サイトマップ
-    today = now.strftime("%Y-%m-%d")
     urls = [f"<url><loc>{base}{CONFIG['app_file']}</loc><lastmod>{today}</lastmod></url>"]
     faq = os.path.join(ROOT, "trace-h2h-faq.html")
     if os.path.exists(faq):
         urls.append(f"<url><loc>{base}trace-h2h-faq.html</loc></url>")
     for loc, s in written:
-        lm = (s.get("created_at") or "")[:10] if s else today
+        lm = s["first_seen"] if s else today
         urls.append(f"<url><loc>{esc(loc)}</loc><lastmod>{lm or today}</lastmod></url>")
     open(os.path.join(ROOT, "sitemap.xml"), "w", encoding="utf-8").write(
         '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "\n".join(urls) + "\n</urlset>\n")
