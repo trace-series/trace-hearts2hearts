@@ -572,6 +572,95 @@
     color: var(--text-light);
   }
 
+  /* ── RANKING 改（2026-12-02 Claude×Muse案）── */
+  #view-ranking .rank-num, #view-ranking .rank-score-num { font-family: 'Noto Sans JP', -apple-system, sans-serif; font-weight: 800; }
+  #view-ranking .rank-num { font-size: 15px; }
+  .rk-me { display: flex; align-items: center; gap: 10px; background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; margin-bottom: 14px; }
+  .rk-me-text { flex: 1; min-width: 0; font-size: 12px; color: var(--text-mid); line-height: 1.5; }
+  .rk-me-text b { display: block; font-size: 14px; color: var(--purple-deep); }
+  .rk-me-bar { height: 5px; background: var(--purple-pale); border-radius: 3px; margin-top: 6px; overflow: hidden; }
+  .rk-me-bar div { height: 100%; background: var(--purple-mid); border-radius: 3px; }
+  .rk-me button { flex-shrink: 0; border: none; border-radius: 18px; padding: 8px 12px; font-size: 12px; font-weight: 700; color: #fff; background: var(--purple-deep); font-family: 'Noto Sans JP', sans-serif; cursor: pointer; }
+  .rk-note { font-size: 11px; color: var(--text-light); text-align: center; margin: -4px 0 10px; }
+  .rk-hero { position: relative; background: #fff; border: 1px solid var(--border); border-radius: 16px; overflow: hidden; cursor: pointer; box-shadow: 0 2px 10px rgba(61,26,94,0.08); }
+  .rk-hero-img { width: 100%; height: 190px; object-fit: cover; display: block; }
+  .rk-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .rk-card { position: relative; background: #fff; border: 1px solid var(--border); border-radius: 14px; overflow: hidden; cursor: pointer; box-shadow: 0 2px 8px rgba(61,26,94,0.05); }
+  .rk-card-img { width: 100%; height: 110px; object-fit: cover; display: block; }
+  .rk-noimg { display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, var(--purple-pale), #fff); font-size: 34px; }
+  .rk-body { padding: 10px 12px 12px; }
+  .rk-name { font-size: 14px; font-weight: 700; color: var(--purple-deep); line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rk-hero .rk-name { font-size: 17px; white-space: normal; }
+  .rk-meta { font-size: 11px; color: var(--text-light); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rk-count { font-size: 11px; color: var(--text-mid); margin-top: 4px; }
+  .rk-count b { font-size: 15px; font-weight: 800; color: var(--red); margin-right: 2px; }
+  .rk-badge { position: absolute; top: 8px; left: 8px; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 800; font-family: 'Noto Sans JP', sans-serif; box-shadow: 0 2px 6px rgba(0,0,0,.2); }
+  .rk-hero .rk-badge { width: 38px; height: 38px; font-size: 19px; top: 10px; left: 10px; }
+  .rk-thumb { width: 52px; height: 52px; border-radius: 10px; object-fit: cover; flex-shrink: 0; }
+  .rk-thumb.rk-noimg { font-size: 22px; }
+  .rk-hero-img.rk-noimg { height: 110px; }
+  .rk-founder { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; margin-top: 18px; }
+  .rk-founder-top { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 700; color: var(--purple-deep); }
+  .rk-founder-top span:last-child { font-weight: 400; color: var(--text-mid); flex-shrink: 0; }
+  .rk-founder-bar { height: 4px; background: var(--purple-pale); border-radius: 2px; margin: 7px 0 6px; overflow: hidden; }
+  .rk-founder-bar div { height: 100%; background: var(--purple-mid); border-radius: 2px; }
+  .rk-founder-sub { font-size: 10.5px; color: var(--text-light); }
+
+  /* ランキング v2（Museのモックに寄せる）*/
+  .rk-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 12px; }
+  .rk-head .section-title, .rk-head .section-sub { margin-bottom: 0; }
+  #ranking-member-tabs { margin-bottom: 8px !important; }
+  .rk-me { background: var(--purple-pale); border: none; padding: 10px 14px; gap: 8px; }
+  .rk-me-text { font-size: 11.5px; }
+  .rk-me-text b { display: inline; font-size: 15px; margin-right: 8px; }
+  .rk-me-link { flex-shrink: 0; font-size: 11px; font-weight: 700; color: var(--purple-mid); cursor: pointer; white-space: nowrap; }
+  .rk-hero-img.rk-noimg, .rk-card-img.rk-noimg { flex-direction: column; gap: 6px; background: linear-gradient(160deg, var(--purple-deep), var(--purple-mid)); color: rgba(255,255,255,.85); font-size: 40px; }
+  .rk-hero-img.rk-noimg { height: 150px; }
+  .rk-noimg small { font-size: 11px; font-weight: 400; }
+  .rk-hero .rk-badge, .rk-card .rk-badge { top: auto; }
+  .rk-hero .rk-badge { bottom: 0; transform: translateY(40%); left: 14px; width: 46px; height: 46px; font-size: 23px; top: auto; }
+  .rk-card .rk-badge { bottom: 0; transform: translateY(40%); left: 10px; width: 36px; height: 36px; font-size: 18px; }
+  .rk-imgwrap { position: relative; }
+  .rk-body { display: flex; align-items: flex-end; gap: 8px; padding: 18px 44px 12px 14px; }
+  .rk-hero .rk-body { padding-top: 24px; }
+  .rk-body-main { flex: 1; min-width: 0; }
+  .rk-num-right { flex-shrink: 0; text-align: center; line-height: 1.05; }
+  .rk-num-right b { display: block; font-size: 26px; font-weight: 800; color: var(--red); font-family: 'Noto Sans JP', sans-serif; }
+  .rk-hero .rk-num-right b { font-size: 34px; }
+  .rk-num-right span { font-size: 10px; color: var(--text-light); }
+  .rk-card .rk-body { padding: 26px 12px 12px 12px; }
+  #view-ranking .ranking-item { padding-right: 44px; }
+  .rk-founder { background: linear-gradient(135deg, var(--purple-deep), var(--purple-mid)); border: none; }
+  .rk-founder-top { color: #fff; }
+  .rk-founder-top span:last-child { color: #f5c04a; font-weight: 800; }
+  .rk-founder-bar { background: rgba(255,255,255,.2); }
+  .rk-founder-bar div { background: #f5c04a; }
+  .rk-founder-sub { color: rgba(255,255,255,.7); }
+
+  /* ランキング：写真の壁（Museの案3＋本人決定 12/2。名前は出さず件数だけ）*/
+  .rk-head { display: block; }
+  .rk-head .section-title { font-size: 24px; }
+  .rk-head .section-sub { text-transform: none; margin-top: 2px; }
+  .rk-wall { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .rk-tile { position: relative; border-radius: 16px; overflow: hidden; cursor: pointer; height: 180px; background: linear-gradient(160deg, var(--purple-deep), var(--purple-mid)); box-shadow: 0 2px 10px rgba(61,26,94,0.1); }
+  .rk-tile.wide { grid-column: 1 / -1; height: 230px; }
+  .rk-tile.hero { grid-column: 1 / -1; height: 300px; }
+  .rk-tile.hero.nophoto { height: 210px; }
+  .rk-tile.wide.nophoto { height: 180px; }
+  .rk-tile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .rk-tile .rk-ph { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: rgba(255,255,255,.85); font-size: 38px; padding-bottom: 40px; }
+  .rk-tile .rk-ph small { font-size: 11px; }
+  .rk-tile::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 60%; background: linear-gradient(to top, rgba(30,10,45,.82), rgba(30,10,45,0)); pointer-events: none; }
+  .rk-chip { position: absolute; top: 10px; left: 10px; z-index: 2; min-width: 28px; height: 28px; padding: 0 6px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 800; font-family: 'Noto Sans JP', sans-serif; color: #fff; background: var(--purple-deep); }
+  .rk-chip.rank-1 { background: linear-gradient(135deg, #f0c040, #d4a012); }
+  .rk-tile.hero .rk-chip { height: 34px; min-width: 34px; font-size: 18px; border-radius: 17px; }
+  .rk-who { position: absolute; top: 10px; right: 10px; z-index: 2; max-width: 70%; background: rgba(255,255,255,.92); padding: 4px 9px; border-radius: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13px; font-weight: 800; color: var(--red); font-family: 'Noto Sans JP', sans-serif; }
+  .rk-tile.hero .rk-who { font-size: 16px; padding: 5px 12px; border-radius: 14px; }
+  .rk-cap { position: absolute; left: 12px; right: 12px; bottom: 10px; z-index: 2; color: #fff; }
+  .rk-cap b { display: block; font-size: 16px; line-height: 1.3; text-shadow: 0 1px 4px rgba(0,0,0,.4); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rk-tile.hero .rk-cap b, .rk-tile.wide .rk-cap b { font-size: 22px; }
+  .rk-cap span { display: block; font-size: 11px; opacity: .88; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
   /* ── FEED VIEW ── */
   .feed-list {
     display: flex;
@@ -2916,19 +3005,10 @@ border-radius: 10px; padding: 9px 16px; min-height: 44px; display: inline-flex; 
 
   <!-- RANKING VIEW -->
   <div id="view-ranking">
-    <div class="section-title">Ranking</div>
-    <div class="section-sub">人気スポットランキング</div>
-
-
-    <div class="founder-banner">
-      <div class="founder-banner-title">🏅 創設メンバー募集中</div>
-      <div class="founder-banner-sub">Xアカウントと連携した最初の20名に永続の創設メンバーバッジを授与。今だけ取得可能な特別称号です（未連携の方はMy PageからX連携をお願いします）。</div>
-      <div class="founder-progress"><div class="founder-progress-bar" id="founder-progress-bar" style="width:0%"></div></div>
-      <div class="founder-count" id="founder-count">0 / 20 名 参加済み</div>
-    </div>
+    <div class="rk-head"><div class="section-title">Ranking</div><div class="section-sub">みんなが巡礼した聖地ランキング</div></div>
 
     <!-- メンバーフィルタータブ -->
-    <div id="ranking-member-tabs" style="display:flex;gap:8px;overflow-x:auto;padding:0 0 4px;margin-bottom:12px;scrollbar-width:none;">
+    <div id="ranking-member-tabs" style="display:none !important;gap:8px;overflow-x:auto;padding:0 0 4px;margin-bottom:12px;scrollbar-width:none;">
       <button class="rmtab active" onclick="filterRankingMember(this,'all')" style="flex-shrink:0;padding:7px 14px;border-radius:20px;border:none;font-size:12px;font-weight:700;cursor:pointer;background:var(--purple-deep);color:#fff;font-family:'Noto Sans JP',sans-serif;">全員</button>
     </div>
 
@@ -2941,6 +3021,9 @@ border-radius: 10px; padding: 9px 16px; min-height: 44px; display: inline-flex; 
       <div id="event-ranking-tabs"></div>
     </div>
 
+    <!-- 自分の巡礼（2026-12-02 Claude×Muse案） -->
+    <div class="rk-me" id="rk-me"></div>
+
     <div class="ranking-list" id="ranking-list">
       <div style="text-align:center;padding:40px 20px;color:var(--text-light);">
         <div style="font-size:32px;margin-bottom:8px;">🗺️</div>
@@ -2952,6 +3035,13 @@ border-radius: 10px; padding: 9px 16px; min-height: 44px; display: inline-flex; 
     <div id="ranking-empty" style="display:none;text-align:center;padding:40px 20px;color:var(--text-light);">
       <div style="font-size:32px;margin-bottom:8px;">🔍</div>
       <div style="font-size:14px;line-height:1.7;">このメンバーのスポットはまだありません。<br>知っている場所があれば「＋投稿する」から教えてください</div>
+    </div>
+
+    <!-- 創設メンバー（小さい帯に縮めて下へ） -->
+    <div class="rk-founder">
+      <div class="rk-founder-top"><span>🏅 創設メンバー募集中</span><span id="founder-count">あと20名</span></div>
+      <div class="rk-founder-bar"><div id="founder-progress-bar" style="width:0%"></div></div>
+      <div class="rk-founder-sub">Xと連携した最初の20名に、ずっと残るバッジ（My PageからX連携）</div>
     </div>
 
     <!-- 推しメン熱量ランキング -->
@@ -10869,8 +10959,11 @@ function showView(name) {
   if (name === 'feed') loadFeed();
   if (name === 'route') { try { tpOnShow(); } catch(e) { console.warn('planner error:', e); } refreshRouteStatus().then(loadSavedRoutes); }
   if (name === 'ranking') {
+    buildOshiRanking();
+    rankingMemberFilter = (typeof activeMember !== 'undefined' && activeMember) ? activeMember : 'all';
     loadFounderCount();
     renderSpotRanking(currentRankingPeriod);
+    renderMyRankStrip();
   }
   const nav = document.getElementById('nav-'+name);
   if (name === 'profile') setTimeout(loadProfileData, 50);
@@ -10901,13 +10994,13 @@ function showView(name) {
 
 // ── メンバーフィルター（画面によって動作が変わる） ──
 function filterMember(el, member) {
-  // ランキング画面ではポイントランキングモーダルを開く
+  // ランキング画面では、選んだメンバーのゆかりの地だけで順位を付け直す（2026-12-02 本人：タグは上の動物アイコン）
   if (activeView === 'ranking') {
-    if (member === 'all') {
-      showOshiRanking('all');
-    } else {
-      showOshiRanking(member);
-    }
+    document.querySelectorAll('.member-tab-item').forEach(x => x.classList.remove('active'));
+    el.classList.add('active');
+    activeMember = member;
+    rankingMemberFilter = member;
+    if (currentRankingPeriod !== 'achievement') drawSpotRanking();
     return;
   }
 
@@ -12565,6 +12658,25 @@ function initEventRankingTabs() {
 
 
 
+// ── ランキング改（2026-12-02 Claude×Muse案：写真の表彰台・同数は同順位・自分の巡礼の帯）──
+var rankingMemberFilter = 'all';
+var lastSpotRanking = null;
+var lastSpotRankingTotal = 0;
+function rkTieNumbers(arr) {
+  var out = [];
+  for (var i = 0; i < arr.length; i++) out.push(i > 0 && arr[i].count === arr[i-1].count ? out[i-1] : i + 1);
+  return out;
+}
+function rkMedal(n) { return n === 1 ? 'rank-1' : n === 2 ? 'rank-2' : n === 3 ? 'rank-3' : 'rank-other'; }
+function rkPhoto(spot, cls) {
+  var u = spotThumb(spot);
+  return u ? '<img class="' + cls + '" src="' + escHtml(u) + '" loading="lazy" alt="">'
+           : '<div class="' + cls + ' rk-noimg">' + (spot.icon || '📍') + (cls === 'rk-thumb' ? '' : '<small>写真は準備中</small>') + '</div>';
+}
+function rkOnclick(spot) { return 'jumpToSpot(\'' + String(spot.name).replace(/\\/g,'\\\\').replace(/'/g,"\\'") + '\')'; }
+function rkMetaLine(spot) {
+  return escHtml(getSpotMemberList(spot.member).join(' / ')) + (spot.category ? ' · ' + escHtml(spot.category) : '');
+}
 function renderSpotRanking(period) {
   var list = document.getElementById('ranking-list');
   if (!list) return;
@@ -12577,37 +12689,96 @@ function renderSpotRanking(period) {
     if (r.error) throw r.error;
     var counts = {};
     (r.data || []).forEach(function(row) { counts[row.spot_name] = Number(row.cnt) || 0; });
-    var ranked = SPOTS.map(function(s) { return { spot: s, count: counts[s.name] || 0 }; })
+    lastSpotRanking = SPOTS.map(function(s) { return { spot: s, count: counts[s.name] || 0 }; })
       .filter(function(x) { return x.count > 0; })
-      .sort(function(a, b) { return b.count - a.count; })
-      .slice(0, 20);
-    if (!ranked.length) {
-      list.innerHTML = '<div style="text-align:center;padding:40px 20px;color:var(--text-light);"><div style="font-size:32px;margin-bottom:8px;">🗺️</div><div style="font-size:14px;line-height:1.7;">この期間の巡礼報告はまだありません。<br>一番乗りのチャンスです</div></div>';
-      return;
-    }
-    var html = '';
-    for (var i = 0; i < ranked.length; i++) {
-      var spot = ranked[i].spot;
-      var rankClass = i===0?'rank-1':i===1?'rank-2':i===2?'rank-3':'rank-other';
-      var safeName = spot.name.replace(/'/g,"\\'");
-      var memberDisplay = getSpotMemberList(spot.member).join(' / ');
-      html += '<div class="ranking-item" data-member="' + escHtml(spot.member||'') + '" onclick="jumpToSpot(\'' + safeName + '\')">';
-      html += '<div class="rank-num ' + rankClass + '">' + (i+1) + '</div>';
-      html += '<div class="rank-thumb">' + (spot.icon||'📍') + '</div>';
-      html += '<div class="rank-info">';
-      html += '<div class="rank-name">' + escHtml(spot.name) + '</div>';
-      html += '<div class="rank-meta">' + escHtml(memberDisplay) + ' · ' + escHtml(spot.category||'') + '</div>';
-      html += '</div>';
-      html += '<div class="rank-score">';
-      html += '<div class="rank-score-num">' + ranked[i].count + '</div>';
-      html += '<div class="rank-score-label">報告数</div>';
-      html += '</div></div>';
-    }
-    list.innerHTML = html;
+      .sort(function(a, b) { return b.count - a.count; });
+    lastSpotRankingTotal = lastSpotRanking.reduce(function(t, x) { return t + x.count; }, 0);
+    drawSpotRanking();
   }).catch(function(e) {
     console.warn('spot ranking error:', e);
     list.innerHTML = '<div style="text-align:center;padding:40px 20px;color:#f87171;">読み込みエラー</div>';
   });
+}
+function drawSpotRanking() {
+  var list = document.getElementById('ranking-list');
+  var empty = document.getElementById('ranking-empty');
+  if (!list) return;
+  if (empty) empty.style.display = 'none';
+  var all = lastSpotRanking || [];
+  if (!all.length) {
+    list.innerHTML = '<div style="text-align:center;padding:40px 20px;color:var(--text-light);"><div style="font-size:32px;margin-bottom:8px;">🗺️</div><div style="font-size:14px;line-height:1.7;">この期間の巡礼報告はまだありません。<br>一番乗りのチャンスです</div></div>';
+    return;
+  }
+  var data = all.filter(function(x) {
+    return rankingMemberFilter === 'all' || x.spot.member === '全員' || getSpotMemberList(x.spot.member).includes(rankingMemberFilter);
+  }).slice(0, 20);
+  if (!data.length) { list.innerHTML = ''; if (empty) empty.style.display = 'block'; return; }
+  var nums = rkTieNumbers(data);
+  var html = '';
+  if (lastSpotRankingTotal < 30) html += '<div class="rk-note">まだ集まり始めたところ。あなたの巡礼1件で順位が動きます</div>';
+  // 写真の壁：1位は大きく、そのあと「2枚並び→横長1枚」をくり返す。右上は件数だけ
+  html += '<div class="rk-wall">';
+  for (var k = 0; k < data.length; k++) {
+    var d = data[k], n = nums[k];
+    var cls = k === 0 ? 'hero' : (k % 3 === 0 ? 'wide' : '');
+    // 2枚並びの片方だけ余るときは横長にして隙間を作らない
+    if (cls === '' && k % 3 === 1 && k === data.length - 1) cls = 'wide';
+    var u = spotThumb(d.spot);
+    if (!u) cls += ' nophoto';
+    html += '<div class="rk-tile ' + cls + '" onclick="' + rkOnclick(d.spot) + '">'
+         + (u ? '<img src="' + escHtml(u) + '" loading="lazy" alt="">' : '<div class="rk-ph">' + (d.spot.icon || '📍') + '<small>写真は準備中</small></div>')
+         + '<div class="rk-chip ' + (n === 1 ? 'rank-1' : '') + '">' + n + '</div>'
+         + '<div class="rk-who">' + d.count + '件</div>'
+         + '<div class="rk-cap"><b>' + escHtml(d.spot.name) + '</b><span>' + rkMetaLine(d.spot) + '</span></div></div>';
+  }
+  html += '</div>';
+  list.innerHTML = html;
+}
+
+// 自分の巡礼の帯（他の人の報告が少なくても成り立つ）
+async function renderMyRankStrip() {
+  var el = document.getElementById('rk-me');
+  if (!el) return;
+  var client = getSupabaseClient();
+  var sess = null;
+  try { var s = await client.auth.getSession(); sess = s.data && s.data.session; } catch (e) {}
+  if (!sess) {
+    el.innerHTML = '<div class="rk-me-text"><b>💙 あなたの順位</b>ログインすると出ます</div>'
+      + '<span class="rk-me-link" onclick="showView(\'profile\')">ログイン ›</span>';
+    return;
+  }
+  var mine = Array.isArray(myVisitedSpots) ? myVisitedSpots.length : 0;
+  try { var p = await client.rpc('get_my_profile'); if (p.data && Array.isArray(p.data.visited_spots)) mine = p.data.visited_spots.length; } catch (e) {}
+  var total = SPOTS.length || 0;
+  var pct = total ? Math.round(mine / total * 1000) / 10 : 0;
+  var rankTxt = '';
+  try {
+    var r = await client.rpc('ranking_achievement');
+    var counts = (r.data || []).map(function(x) { return Number(x.cnt) || 0; });
+    if (mine > 0) {
+      var above = counts.filter(function(c) { return c > mine; });
+      var myRank = above.length + 1;
+      rankTxt = '💙 あなたは今 ' + myRank + '位';
+      var sub = '巡礼 ' + mine + 'か所（' + pct + '%）';
+      if (above.length) {
+        var next = Math.min.apply(null, above);
+        sub += ' ・ あと' + (next - mine) + 'か所で' + (counts.filter(function(c) { return c > next; }).length + 1) + '位';
+      }
+      rankTxt = [rankTxt, sub];
+    } else {
+      rankTxt = ['💙 あなたの巡礼 0か所', '最初の1か所で順位に載ります'];
+    }
+  } catch (e) {}
+  if (!Array.isArray(rankTxt)) rankTxt = ['💙 あなたの巡礼 ' + mine + 'か所', ''];
+  el.innerHTML = '<div class="rk-me-text"><b>' + escHtml(rankTxt[0]) + '</b>' + escHtml(rankTxt[1]) + '</div>'
+    + '<span class="rk-me-link" onclick="openStampBookFromRanking()">スタンプ帳 ›</span>';
+}
+function openStampBookFromRanking() {
+  showView('profile');
+  setTimeout(function() {
+    var t = document.getElementById('comp-progress-list');
+    if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, 500);
 }
 
 var currentRankingPeriod = 'year';
@@ -12627,7 +12798,7 @@ function loadFounderCount() {
     const rows = r.data || [];
     const activeCount = rows.filter(function(row) { return row.is_founder === true; }).length;
     const filled = Math.min(activeCount, 20);
-    countEl.textContent = filled + ' / 20 名 参加済み';
+    countEl.textContent = filled >= 20 ? '定員になりました' : 'あと' + (20 - filled) + '名';
     if (barEl) barEl.style.width = (filled / 20 * 100) + '%';
   }).catch(function(e) {
     console.warn('founder count error:', e);
@@ -12675,19 +12846,16 @@ function renderAchievementRanking() {
       return;
     }
     var html = '';
+    var nums = rkTieNumbers(ranked);
     for (var i = 0; i < ranked.length; i++) {
       var u = ranked[i];
-      var rankClass = i===0?'rank-1':i===1?'rank-2':i===2?'rank-3':'rank-other';
       html += '<div class="ranking-item">';
-      html += '<div class="rank-num ' + rankClass + '">' + (i+1) + '</div>';
+      html += '<div class="rank-num ' + rkMedal(nums[i]) + '">' + nums[i] + '</div>';
       html += '<div class="rank-thumb">' + escHtml(u.icon.length <= 2 ? u.icon : '👤') + '</div>';
       html += '<div class="rank-info">';
       html += '<div class="rank-name">' + escHtml(u.name) + '</div>';
-      html += '<div class="rank-meta">' + u.count + ' / ' + totalSpots + ' スポット巡礼済み</div>';
-      html += '</div>';
-      html += '<div class="rank-score">';
-      html += '<div class="rank-score-num">' + u.rate + '%</div>';
-      html += '<div class="rank-score-label">達成率</div>';
+      html += '<div class="rank-meta">' + u.count + ' / ' + totalSpots + ' か所巡礼済み</div>';
+      html += '<div class="rk-count"><b>' + u.rate + '%</b>達成</div>';
       html += '</div></div>';
     }
     list.innerHTML = html;
@@ -12739,8 +12907,17 @@ function buildOshiRanking() {
     const myOshi2 = oshi2;
     const medals = ['🥇', '🥈', '🥉'];
 
-    // メンバー同士の順位は付けず、GROUP_CONFIGの並び順のまま表示
-    wrap.innerHTML = GROUP_CONFIG.members.map(function(m) {
+    // 自分の推し（1推し→2推し）を一番上に。上位ファンがまだいないメンバーは最後に1枚にまとめる（2026-12-02）
+    const ordered = GROUP_CONFIG.members.slice().sort(function(a, b) {
+      const rank = function(m) { return m.name === myOshi1 ? 0 : m.name === myOshi2 ? 1 : 2; };
+      return rank(a) - rank(b);
+    });
+    const shown = ordered.filter(function(m) {
+      return (topFansByMember[m.name] || []).length > 0 || m.name === myOshi1 || m.name === myOshi2;
+    });
+    const waiting = ordered.filter(function(m) { return shown.indexOf(m) < 0; });
+
+    wrap.innerHTML = shown.map(function(m) {
       const isMyOshi1 = myOshi1 === m.name;
       const isMyOshi2 = myOshi2 === m.name;
       const oshiBadge = isMyOshi1
@@ -12757,7 +12934,7 @@ function buildOshiRanking() {
               + '<span style="font-size:11px;color:var(--text-mid);">' + f.count + '件</span>'
               + '</div>';
           }).join('')
-        : '<div style="color:var(--text-light);font-size:12px;">推しファンの巡礼データが集まるとランキングが表示されます 🌸</div>';
+        : '<div style="color:var(--text-mid);font-size:12px;line-height:1.7;text-align:center;">まだ誰もいません。<br><b style="color:var(--purple-deep);">あなたが最初の' + escHtml(m.name) + '推しファンになれます</b> 🌸</div>';
 
       return `
       <div style="background:#fff;border-radius:16px;margin-bottom:14px;box-shadow:0 2px 10px rgba(61,26,94,0.08);overflow:hidden;">
@@ -12774,7 +12951,14 @@ function buildOshiRanking() {
           ${bodyHtml}
         </div>
       </div>`;
-    }).join('');
+    }).join('') + (waiting.length ? (
+      '<div style="background:#fff;border-radius:16px;padding:14px 16px;box-shadow:0 2px 10px rgba(61,26,94,0.08);">'
+      + '<div style="display:flex;flex-wrap:wrap;gap:6px 12px;margin-bottom:8px;">'
+      + waiting.map(function(m) { return '<span style="font-size:13px;font-weight:700;color:var(--purple-deep);white-space:nowrap;">' + (MEMBER_ICONS[m.name] || '💜') + ' ' + escHtml(m.name) + '</span>'; }).join('')
+      + '</div>'
+      + '<div style="font-size:12px;color:var(--text-mid);line-height:1.7;">まだ上位ファンがいません。推しに設定して巡礼すると、<b style="color:var(--purple-deep);">最初の推しファン</b>としてここに載ります 🌸</div>'
+      + '</div>'
+    ) : '');
   }).catch(function(e) {
     console.warn('oshi ranking error:', e);
     wrap.innerHTML = '<div style="text-align:center;padding:30px;color:#f87171;">読み込みエラー</div>';
@@ -12803,26 +12987,8 @@ function filterRankingMember(el, member) {
   });
   el.style.background = 'var(--purple-deep)';
   el.style.color = '#fff';
-
-  const items = document.querySelectorAll('#ranking-list .ranking-item');
-  let visibleCount = 0;
-  items.forEach((item, i) => {
-    const m = item.getAttribute('data-member') || '';
-    const show = member === 'all' || getSpotMemberList(m).includes(member);
-    item.style.display = show ? 'flex' : 'none';
-    if (show) {
-      visibleCount++;
-      // 順位番号を振り直し
-      const numEl = item.querySelector('.rank-num');
-      if (numEl) {
-        numEl.textContent = visibleCount;
-        numEl.className = 'rank-num ' + (visibleCount === 1 ? 'rank-1' : visibleCount === 2 ? 'rank-2' : visibleCount === 3 ? 'rank-3' : 'rank-other');
-      }
-    }
-  });
-
-  const empty = document.getElementById('ranking-empty');
-  if (empty) empty.style.display = visibleCount === 0 ? 'block' : 'none';
+  rankingMemberFilter = member;
+  if (currentRankingPeriod !== 'achievement') drawSpotRanking();
 }
 
 // ── ランキングタブ ──
