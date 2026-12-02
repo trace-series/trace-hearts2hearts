@@ -223,6 +223,9 @@ ORIG_CSS = """
 .took{display:inline-block;background:#d4a017;color:#fff;font-weight:700;font-size:13px;border-radius:999px;padding:1px 10px;margin:4px 6px 0 0}
 .when{font-size:13px;color:#8a6500}
 .mark{color:#b8860b;font-size:13px;font-weight:700;margin-left:4px;text-decoration:none}
+a.applink{display:inline-block;margin-top:4px;font-size:13px;font-weight:700;text-decoration:none;color:#fff;background:var(--ac2);padding:3px 10px;border-radius:12px}
+a.navbtn{display:inline-block;font-weight:700;text-decoration:none;color:#fff;background:var(--ac2);padding:6px 12px;border-radius:14px}
+.gmap{font-size:12px;color:var(--sub);margin-left:6px}
 """
 
 
@@ -232,21 +235,27 @@ def orig_li(s, prefix=""):
     when, took = found_info(s)
     took_html = f'<span class="took">⚡ 公開から{esc(took)}で特定</span>' if took else ""
     when_html = f'<span class="when">特定 {esc(when)}</span>' if when else ""
-    return ('<li><a href="%s%s.html">%s</a><div class="meta">%s ／ %s</div><div>%s%s</div></li>' % (
-        prefix, s["no"], esc(clean_name(s["name"])), esc(member_label(s["member"])), esc(where), took_html, when_html))
+    return ('<li><a href="%s%s.html">%s</a><div class="meta">%s ／ %s</div><div>%s%s</div>%s</li>' % (
+        prefix, s["no"], esc(clean_name(s["name"])), esc(member_label(s["member"])), esc(where), took_html, when_html,
+        app_btn(s, prefix)))
 
 
 def app_link(no):
     return "../%s?spot=%s&from=seo" % (CONFIG["app_file"], no)
 
 
+def app_btn(s, prefix=""):
+    """一覧の各行に付ける「アプリで道案内」ボタン（そのスポットのカードが直接開く。from=seo でアプリ側に記録される）"""
+    return '<div><a class="applink" href="%s%s">📍 アプリで道案内</a></div>' % (prefix, esc(app_link(s["no"])))
+
+
 def spot_li(s, prefix=""):
     a, b = area_of(s["address"])
     where = city_of(s["address"]) or b
     mark = '<span class="mark">🏅独自特定</span>' if s.get("is_trace_original") else ""
-    return '<li><a href="%s%s.html">%s</a>%s<div class="meta">%s ／ %s%s</div></li>' % (
+    return '<li><a href="%s%s.html">%s</a>%s<div class="meta">%s ／ %s%s</div>%s</li>' % (
         prefix, s["no"], esc(clean_name(s["name"])), mark, esc(member_label(s["member"])), esc(where),
-        (" ／ " + esc(clean_text(s["series"]))) if s.get("series") else "")
+        (" ／ " + esc(clean_text(s["series"]))) if s.get("series") else "", app_btn(s, prefix))
 
 
 FIRST_SEEN = os.path.join(ROOT, "seo", "first_seen.json")
@@ -356,7 +365,8 @@ def build():
         if s.get("address"):
             body.append(f'<dt>住所</dt><dd>{esc(s["address"])}</dd>')
         if s.get("lat") and s.get("lng"):
-            body.append(f'<dt>地図</dt><dd><a href="https://www.google.com/maps/search/?api=1&query={s["lat"]},{s["lng"]}" rel="nofollow">Googleマップで見る</a></dd>')
+            body.append(f'<dt>行き方</dt><dd><a class="navbtn" href="{esc(app_link(no))}">📍 {esc(CONFIG["app_name"])}で道案内</a>'
+                        f'<a class="gmap" href="https://www.google.com/maps/search/?api=1&query={s["lat"]},{s["lng"]}" rel="nofollow">Googleマップ</a></dd>')
         if s.get("is_trace_original") and found_info(s)[0]:
             body.append(f'<dt>特定した日時</dt><dd>{esc(found_info(s)[0])}（Trace独自特定）</dd>')
         if s.get("source_url"):
