@@ -108,11 +108,12 @@ def area_of(addr):
     for p in PREFS:
         if p in a:
             return "日本", p
-    if "〒" in a or re.search(r"[都道府県]", a[:12]):
-        return "日本", "日本"
+    # 海外の判定を先にする（「済州特別自治道」の「道」を日本の住所と見間違えないため）
     for rx, label in ABROAD:
         if rx.search(a):
             return "海外", label
+    if "〒" in a or re.search(r"[都道府県]", a[:12]):
+        return "日本", "日本"
     return "海外", "その他の海外"
 
 
