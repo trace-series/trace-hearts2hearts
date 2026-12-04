@@ -7672,23 +7672,81 @@ function refreshAdminListCtl() {
     if (!ok) return;
     loadAdminDrafts();
     if (!adminMemosLoaded) loadAdminMemos();
-    await loadAdminFlags();
-    const reports = await fetchAdminReports();
-    let dot = document.getElementById('admin-report-dot');
-    if (!dot) {
-      dot = document.createElement('span');
-      dot.id = 'admin-report-dot';
-      dot.style.cssText = 'position:absolute;top:-6px;left:-6px;min-width:18px;height:18px;padding:0 4px;box-sizing:border-box;border-radius:9px;background:#e0245e;color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center;display:none;';
-      ctl.style.position = 'relative';
-      ctl.appendChild(dot);
-    }
-    const nAlert = reports.length + (adminPointsCache ? adminPointsCache.length : 0) + Object.keys(adminFlags).length;
-    dot.textContent = nAlert > 99 ? '99+' : String(nAlert);
-    dot.style.display = nAlert ? 'block' : 'none';
+    await admRecount();
   });
+}
+// ── 赤い数字（管理ボタン左上）の数え直し・内訳（2026-12-04）──
+//  赤い数字 ＝ 承認待ち ＋ 評価（確定待ちのポイント）＋ 要確認（未解除の報告があるスポット数）
+//  ・管理ボタンを押したとき／アプリに戻ってきたとき／5分ごと／承認・解除の直後に数え直す
+//  ・管理画面の一番上に内訳と最終確認の時刻を出す
+let admAlertCheckedAt = null;
+let admAlertFailed = false;
+let admFbOpenCount = 0;
+function admOrphanFlagIds() {
+  return Object.keys(adminFlags).filter(id => !SPOTS.some(s => s.db_id === id));
+}
+function admAlertBreakdown() {
+  const reports = adminReportsCache ? adminReportsCache.length : 0;
+  const evals = adminPointsCache ? adminPointsCache.length : 0;
+  const flags = Object.keys(adminFlags).length;
+  const orphan = admOrphanFlagIds().length;
+  return { reports, evals, flags, orphan, total: reports + evals + flags };
+}
+function admPaintAlertDot() {
+  const ctl = document.getElementById('admin-list-ctl') || window.adminListCtlEl;
+  if (!ctl) return;
+  let dot = document.getElementById('admin-report-dot') || ctl.querySelector('#admin-report-dot');
+  if (!dot) {
+    dot = document.createElement('span');
+    dot.id = 'admin-report-dot';
+    dot.style.cssText = 'position:absolute;top:-6px;left:-6px;min-width:18px;height:18px;padding:0 4px;box-sizing:border-box;border-radius:9px;background:#e0245e;color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center;display:none;';
+    ctl.style.position = 'relative';
+    ctl.appendChild(dot);
+  }
+  const b = admAlertBreakdown();
+  dot.textContent = b.total > 99 ? '99+' : String(b.total);
+  dot.style.display = b.total ? 'block' : 'none';
+}
+async function admRecount() {
+  let ok = true;
+  try { if (!(await loadAdminFlags())) ok = false; } catch(e) { ok = false; }
+  try {
+    const { data, error } = await getSupabaseClient().rpc('admin_list_pending');
+    if (error) ok = false;
+    adminReportsCache = (!error && data && data.submissions) || [];
+    adminPointsCache = (!error && data && data.points) || [];
+  } catch(e) { ok = false; adminReportsCache = []; adminPointsCache = []; }
+  admAlertFailed = !ok;
+  admAlertCheckedAt = new Date();
+  admPaintAlertDot();
+}
+async function admRecountNow() {
+  await admRecount();
+  await openAdminListPanel(adminListTab);
+  try { fbFillUnread(); } catch(e) {}
+}
+function admAlertStripHtml() {
+  const b = admAlertBreakdown();
+  const t = admAlertCheckedAt ? admAlertCheckedAt.toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' }) : '—';
+  const chip = (label, n, onclick) => `<button onclick="${onclick}" style="border:1.5px solid ${n ? '#e0245e' : 'var(--border)'};background:#fff;color:${n ? '#e0245e' : 'var(--text-light)'};border-radius:14px;padding:4px 9px;font-size:12px;font-weight:700;cursor:pointer;">${label} ${n}</button>`;
+  return `<div style="border:1.5px solid ${b.total ? '#e0245e' : '#9ad1a8'};background:${b.total ? '#fff0f4' : '#effaf2'};border-radius:12px;padding:8px 10px;margin-bottom:10px;">
+    <div style="font-size:12px;font-weight:800;color:${b.total ? '#e0245e' : '#1a7f3c'};margin-bottom:6px;">${b.total ? '🔔 赤い数字の内訳：' + b.total + '件' : '✅ 対応が必要なものはありません'}</div>
+    <div style="display:flex;flex-wrap:wrap;gap:5px;">
+      ${chip('📮 承認待ち', b.reports, "openAdminListPanel('reports')")}
+      ${chip('⏳ 評価', b.evals, "openAdminListPanel('evals')")}
+      ${chip('🔴 要確認', b.flags, "openAdminListPanel('flagged')")}
+      <button onclick="closeAdminSheet('admin-list-modal');openFbAdmin('fb')" style="border:1.5px solid var(--border);background:#fff;color:var(--text-light);border-radius:14px;padding:4px 9px;font-size:12px;font-weight:700;cursor:pointer;">💬 未対応の意見 <span id="adm-alert-fb">${admFbOpenCount}</span></button>
+    </div>
+    ${b.orphan ? `<div style="font-size:11px;color:#8a1c1c;margin-top:5px;">⚠️ 要確認のうち${b.orphan}件は、地図に出ていないスポット（削除済みなど）への報告です。「🔴 要確認」の一覧の下に出ています。</div>` : ''}
+    <div style="font-size:11px;color:var(--text-light);margin-top:6px;">${admAlertFailed ? '⚠️ 前回の数え直しで読み込みに失敗しました。' : ''}最終確認 ${t}（💬 未対応の意見は右上の数字）
+      <button onclick="admRecountNow()" style="border:none;background:none;color:var(--purple-mid);font-size:11px;font-weight:700;cursor:pointer;padding:0 0 0 4px;">↻ 今すぐ数え直す</button></div>
+  </div>`;
 }
 // 5分ごとに報告件数を確認し直す（管理者のみ）
 setInterval(() => { if (adminEditorFlag === true && document.visibilityState === 'visible') refreshAdminListCtl(); }, 5 * 60 * 1000);
+// アプリに戻ってきたとき（iPhoneは裏にある間タイマーが止まるため）にも数え直す
+document.addEventListener('visibilitychange', () => { if (adminEditorFlag === true && document.visibilityState === 'visible') refreshAdminListCtl(); });
+window.addEventListener('pageshow', () => { if (adminEditorFlag === true) refreshAdminListCtl(); });
 
 const ADMIN_LIST_DEFS = [
   { key: 'reports', label: '📮 承認待ち' },
@@ -7703,11 +7761,18 @@ const ADMIN_LIST_DEFS = [
   { key: 'provisional', label: '🟡 【仮】', test: s => admIsProvisional(s) },
 ];
 async function openAdminListPanel(tab) {
+  if (!tab) {
+    try { await admRecount(); } catch(e) {}
+    const b = admAlertBreakdown();
+    if (b.reports) adminListTab = 'reports';
+    else if (b.evals) adminListTab = 'evals';
+    else if (b.flags) adminListTab = 'flagged';
+  }
   if (tab) adminListTab = tab;
   if ((adminListTab === 'reports' || adminListTab === 'evals') && adminReportsCache === null) await fetchAdminReports();
   const cur = ADMIN_LIST_DEFS.find(d => d.key === adminListTab) || ADMIN_LIST_DEFS[2];
   const tabs = ADMIN_LIST_DEFS.map(d => {
-    const cnt = d.key === 'reports' ? (adminReportsCache ? adminReportsCache.length : '…') : d.key === 'evals' ? (adminPointsCache ? adminPointsCache.length : '…') : SPOTS.filter(d.test).length;
+    const cnt = d.key === 'reports' ? (adminReportsCache ? adminReportsCache.length : '…') : d.key === 'evals' ? (adminPointsCache ? adminPointsCache.length : '…') : (SPOTS.filter(d.test).length + (d.key === 'flagged' ? admOrphanFlagIds().length : 0));
     const on = d.key === cur.key;
     return `<button onclick="openAdminListPanel('${d.key}')" style="border:1.5px solid ${on ? '#c0392b' : 'var(--border)'};background:${on ? '#c0392b' : '#fff'};color:${on ? '#fff' : 'var(--text-mid)'};border-radius:16px;padding:6px 10px;font-size:12px;font-weight:700;cursor:pointer;">${d.label} ${cnt}</button>`;
   }).join('');
@@ -7765,9 +7830,19 @@ async function openAdminListPanel(tab) {
         ${cur.key === 'memo' ? `<div style="font-size:11px;color:#6b5500;background:#fffbe6;border-radius:6px;padding:2px 6px;margin-top:2px;white-space:pre-wrap;">📝 ${escHtml(adminMemos[s.db_id] || '')}</div>` : ''}
       </div>
       <div style="color:var(--text-light);">›</div>
-    </div>`).join('') || '<div style="padding:24px;text-align:center;color:var(--text-light);font-size:13px;">該当するスポットはありません 🎉</div>';
+    </div>`).join('');
+    if (cur.key === 'flagged') {
+      body += admOrphanFlagIds().map(id => `<div style="padding:10px 4px;border-bottom:1px solid var(--border);">
+        <div style="font-size:13px;font-weight:700;color:#8a1c1c;">⚠️ 地図に出ていないスポットへの要確認</div>
+        <div style="font-size:11px;color:#8a1c1c;background:#fdecea;border-radius:6px;padding:2px 6px;margin-top:3px;">🔴 ${adminFlags[id].map(f => (SPOT_FLAG_LABELS[f.flag_type] || f.flag_type) + '（' + String(f.created_at || '').slice(5, 10).replace('-', '/') + '）').join('、')}</div>
+        <div style="font-size:11px;color:var(--text-light);margin-top:3px;word-break:break-all;">スポットID：${escHtml(id)}（削除・非公開などで地図に無いスポットです）</div>
+        <button onclick="resolveSpotFlags(event,'${escHtml(id)}')" style="margin-top:4px;border:none;background:#1a7f3c;color:#fff;border-radius:8px;padding:5px 10px;font-size:11px;font-weight:700;cursor:pointer;">✅ 確認済み（要確認を外す）</button>
+      </div>`).join('');
+    }
+    body = body || '<div style="padding:24px;text-align:center;color:var(--text-light);font-size:13px;">該当するスポットはありません 🎉</div>';
   }
   adminSheet('admin-list-modal', `${adminSheetHeader('🔧 管理（全' + SPOTS.length + '件）', 'admin-list-modal')}
+    ${admAlertStripHtml()}
     <div style="display:flex;gap:6px;margin-bottom:10px;">
       <button onclick="closeAdminSheet('admin-list-modal');openAdminNewSpot()" style="flex:1;border:none;background:#c0392b;color:#fff;border-radius:12px;padding:11px;font-size:13px;font-weight:700;cursor:pointer;">➕ 新規スポット</button>
       <button onclick="closeAdminSheet('admin-list-modal');openAdminNotices()" style="flex:1;border:1.5px solid #c0392b;background:#fff;color:#c0392b;border-radius:12px;padding:11px;font-size:13px;font-weight:700;cursor:pointer;">📢 お知らせ</button>
@@ -7787,7 +7862,7 @@ async function openAdminListPanel(tab) {
     <button onclick="closeAdminSheet('admin-list-modal');openAdminFounders()" style="width:100%;border:1.5px solid #d4a017;background:#fffbe6;color:#8a6d00;border-radius:12px;padding:10px;font-size:13px;font-weight:700;cursor:pointer;margin-bottom:10px;">🏅 創設メンバーの認定（Xログインした人の一覧）</button>
     <button onclick="closeAdminSheet('admin-list-modal');openAdminDevMode()" style="width:100%;border:1.5px solid var(--border);background:#fff;color:var(--purple-deep);border-radius:12px;padding:10px;font-size:13px;font-weight:700;cursor:pointer;margin-bottom:10px;">🛠 開発者モード（ランキング非表示・ランク制限を無視）</button>
     <button onclick="closeAdminSheet('admin-list-modal');openAdminThumbs()" style="width:100%;border:1.5px solid var(--border);background:#fff;color:var(--purple-deep);border-radius:12px;padding:10px;font-size:13px;font-weight:700;cursor:pointer;margin-bottom:10px;">🖼️ 一覧用の小さい写真を作る（通信量の節約）</button>
-    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;">${tabs}${(cur.key === 'reports' || cur.key === 'evals') ? `<button onclick="adminReportsCache=null;openAdminListPanel('${cur.key}');refreshAdminListCtl()" style="border:none;background:none;font-size:12px;color:var(--purple-mid);cursor:pointer;">↻ 更新</button>` : ''}</div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;">${tabs}${(cur.key === 'reports' || cur.key === 'evals') ? `<button onclick="admRecountNow()" style="border:none;background:none;font-size:12px;color:var(--purple-mid);cursor:pointer;">↻ 更新</button>` : ''}</div>
     <div>${body}</div>`);
 }
 async function applyAdminReportLocation(k) {
@@ -8713,10 +8788,11 @@ async function sendSpotFlag(spot, type) {
 async function loadAdminFlags() {
   try {
     const { data, error } = await getSupabaseClient().from('spot_flags').select('id,spot_id,flag_type,created_at').is('resolved_at', null).order('created_at', { ascending: true });
-    if (error) return;
+    if (error) return false;
     adminFlags = {};
     (data || []).forEach(r => { (adminFlags[r.spot_id] = adminFlags[r.spot_id] || []).push(r); });
-  } catch(e) {}
+    return true;
+  } catch(e) { return false; }
 }
 async function resolveSpotFlags(ev, dbId) {
   if (ev) ev.stopPropagation();
@@ -14717,6 +14793,8 @@ async function fbFillUnread() {
   try {
     const { count, error } = await getSupabaseClient().from('feedback').select('id', { count: 'exact', head: true }).neq('status', 'done');
     if (error) return;
+    admFbOpenCount = count || 0;
+    const fbEl = document.getElementById('adm-alert-fb'); if (fbEl) fbEl.textContent = admFbOpenCount;
     document.querySelectorAll('.adm-fb-count').forEach(el => { el.textContent = count || ''; el.style.display = count ? 'inline-block' : 'none'; });
   } catch (e) {}
 }
