@@ -7753,6 +7753,7 @@ const ADMIN_LIST_DEFS = [
   { key: 'evals', label: '⏳ 評価' },
   { key: 'draft', label: '🚧 仮登録', test: s => s.is_draft },
   { key: 'nophoto', label: '📷 写真なし', test: s => !s.image_url },
+  { key: 'hasphoto', label: '🖼️ 写真あり', test: s => !!s.image_url },
   { key: 'allmember', label: '👥 メンバー全員', test: s => !s.member || s.member === '全員' },
   { key: 'nosource', label: '🔗 出典なし', test: s => !s.source_url },
   { key: 'hassource', label: '✅ 出典あり', test: s => !!s.source_url },
