@@ -8148,6 +8148,11 @@ function spotShareUrl(spot, from) {
 function getUrlParam(name) {
   try { return new URLSearchParams(window.location.search).get(name); } catch(e) { return null; }
 }
+// 投稿ごとの印：?utm_campaign=h2h-no19-a（投稿パターン実験の判定用）
+function getCampaign() {
+  const c = (getUrlParam('utm_campaign') || '').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 40);
+  return c || null;
+}
 // どこから来たか：?from= → アプリ内ブラウザの種類 → 参照元 の順で判定
 function getVisitSource() {
   const alias = { tt: 'tiktok', tiktok: 'tiktok', x: 'x', tw: 'x', twitter: 'x', ig: 'instagram', insta: 'instagram', instagram: 'instagram', yt: 'youtube', youtube: 'youtube', line: 'line', threads: 'threads' };
@@ -8185,7 +8190,7 @@ function logAppEvent(event, spotNo, method) {
     fetch(`${SUPABASE_URL}/rest/v1/app_spot_events`, {
       method: 'POST',
       headers: { 'apikey': SUPABASE_ANON_KEY, 'Authorization': `Bearer ${SUPABASE_ANON_KEY}`, 'Content-Type': 'application/json', 'Prefer': 'return=minimal' },
-      body: JSON.stringify({ event, spot_no: Number(spotNo), method: method || null, source: getVisitSource(), session_id: traceSessionId() }),
+      body: JSON.stringify({ event, spot_no: Number(spotNo), method: method || null, source: getVisitSource(), session_id: traceSessionId(), utm_campaign: getCampaign() }),
       keepalive: true,
     }).catch(() => {});
   } catch(e) {}
@@ -8204,7 +8209,7 @@ function logAppVisit() {
     fetch(`${SUPABASE_URL}/rest/v1/app_visits`, {
       method: 'POST',
       headers: { 'apikey': SUPABASE_ANON_KEY, 'Authorization': `Bearer ${SUPABASE_ANON_KEY}`, 'Content-Type': 'application/json', 'Prefer': 'return=minimal' },
-      body: JSON.stringify({ source: getVisitSource(), spot_no: spotNo, is_new: isNew }),
+      body: JSON.stringify({ source: getVisitSource(), spot_no: spotNo, is_new: isNew, utm_campaign: getCampaign() }),
       keepalive: true,
     }).catch(() => {});
   } catch(e) {}
