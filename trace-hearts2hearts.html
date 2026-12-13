@@ -7814,7 +7814,9 @@ async function openAdminListPanel(tab) {
           </div>
           <div style="font-size:12px;color:var(--text-mid);margin-top:3px;">📍 ${escHtml(r.spot_name || '')}</div>
           <div style="font-size:12px;color:var(--text-mid);margin-top:2px;">${escHtml(r.category || '')} <b style="color:#1a7f3c;">+${Number(r.amount) || 0}pt</b></div>
-          <div style="display:flex;gap:6px;margin-top:8px;">
+          ${r.note ? `<div style="font-size:12px;color:#8a1c1c;background:#fdecea;border-radius:8px;padding:5px 8px;margin-top:4px;white-space:pre-wrap;">💬 ${escHtml(String(r.note))}</div>` : (['wrong', 'unclear', 'closed', 'outdated'].includes(r.kind) ? `<div style="font-size:11px;color:#9a9a9a;margin-top:4px;">💬 理由の記入なし（ひとこと欄を付ける前の報告）</div>` : '')}
+          <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">
+            ${SPOTS.some(z => z.name === r.spot_name) ? `<button data-spot-name="${escHtml(r.spot_name || '')}" onclick="closeAdminSheet('admin-list-modal');jumpToSpotFromFeed(this)" style="border:1.5px solid var(--border);background:#fff;color:var(--purple-deep);border-radius:10px;padding:7px 10px;font-size:12px;font-weight:700;cursor:pointer;">スポットを見る</button>` : ''}
             <button onclick="admDecidePoint(${k}, true)" style="border:none;background:#1a7f3c;color:#fff;border-radius:10px;padding:7px 12px;font-size:12px;font-weight:700;cursor:pointer;">✅ 承認</button>
             <button onclick="admDecidePoint(${k}, false)" style="border:none;background:#9a9a9a;color:#fff;border-radius:10px;padding:7px 12px;font-size:12px;font-weight:700;cursor:pointer;">❌ 却下</button>
           </div>
@@ -7827,7 +7829,7 @@ async function openAdminListPanel(tab) {
         <div style="font-size:13px;font-weight:700;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(s.name)}</div>
         <div style="font-size:11px;color:var(--text-light);">👥 ${escHtml(s.member || '全員')}</div>
         ${cur.key === 'provisional' ? `<div style="font-size:11px;color:#6b5500;background:#fffbe6;border-radius:6px;padding:2px 6px;margin-top:2px;white-space:pre-wrap;">📝 ${escHtml(adminMemos[s.db_id] || '')}</div><button onclick="admConfirmProvisional(event,'${s.db_id}')" style="margin-top:4px;border:none;background:#1a7f3c;color:#fff;border-radius:8px;padding:5px 10px;font-size:11px;font-weight:700;cursor:pointer;">✅ 確認済みにする（【仮】を外す）</button>` : ''}
-        ${cur.key === 'flagged' && adminFlags[s.db_id] ? `<div style="font-size:11px;color:#8a1c1c;background:#fdecea;border-radius:6px;padding:2px 6px;margin-top:2px;">🔴 ${adminFlags[s.db_id].map(f => (SPOT_FLAG_LABELS[f.flag_type] || f.flag_type) + '（' + String(f.created_at || '').slice(5, 10).replace('-', '/') + '）').join('、')}</div><button onclick="resolveSpotFlags(event,'${s.db_id}')" style="margin-top:4px;border:none;background:#1a7f3c;color:#fff;border-radius:8px;padding:5px 10px;font-size:11px;font-weight:700;cursor:pointer;">✅ 確認済み（要確認を外す）</button>` : ''}
+        ${cur.key === 'flagged' && adminFlags[s.db_id] ? `${admFlagLinesHtml(s.db_id)}<button onclick="resolveSpotFlags(event,'${s.db_id}')" style="margin-top:4px;border:none;background:#1a7f3c;color:#fff;border-radius:8px;padding:5px 10px;font-size:11px;font-weight:700;cursor:pointer;">✅ 確認済み（要確認を外す）</button>` : ''}
         ${cur.key === 'memo' ? `<div style="font-size:11px;color:#6b5500;background:#fffbe6;border-radius:6px;padding:2px 6px;margin-top:2px;white-space:pre-wrap;">📝 ${escHtml(adminMemos[s.db_id] || '')}</div>` : ''}
       </div>
       <div style="color:var(--text-light);">›</div>
@@ -7835,7 +7837,7 @@ async function openAdminListPanel(tab) {
     if (cur.key === 'flagged') {
       body += admOrphanFlagIds().map(id => `<div style="padding:10px 4px;border-bottom:1px solid var(--border);">
         <div style="font-size:13px;font-weight:700;color:#8a1c1c;">⚠️ 地図に出ていないスポットへの要確認</div>
-        <div style="font-size:11px;color:#8a1c1c;background:#fdecea;border-radius:6px;padding:2px 6px;margin-top:3px;">🔴 ${adminFlags[id].map(f => (SPOT_FLAG_LABELS[f.flag_type] || f.flag_type) + '（' + String(f.created_at || '').slice(5, 10).replace('-', '/') + '）').join('、')}</div>
+        ${admFlagLinesHtml(id)}
         <div style="font-size:11px;color:var(--text-light);margin-top:3px;word-break:break-all;">スポットID：${escHtml(id)}（削除・非公開などで地図に無いスポットです）</div>
         <button onclick="resolveSpotFlags(event,'${escHtml(id)}')" style="margin-top:4px;border:none;background:#1a7f3c;color:#fff;border-radius:8px;padding:5px 10px;font-size:11px;font-weight:700;cursor:pointer;">✅ 確認済み（要確認を外す）</button>
       </div>`).join('');
@@ -8785,15 +8787,22 @@ async function runAdminThumbs() {
 // ── 要確認（ユーザーのマイナス評価。Supabase：spot_flags）──
 const SPOT_FLAG_LABELS = { wrong: '場所が違う', unclear: '特定できない', closed: '立入不可', outdated: '情報が古い' };
 let adminFlags = {};
-async function sendSpotFlag(spot, type) {
+async function sendSpotFlag(spot, type, note) {
   try {
     if (!spot || !spot.db_id) return;
-    await getSupabaseClient().from('spot_flags').insert({ spot_id: spot.db_id, flag_type: type });
+    const row = { spot_id: spot.db_id, flag_type: type };
+    if (typeof note === 'string' && note.trim()) row.note = note.trim().slice(0, 200);
+    const { error } = await getSupabaseClient().from('spot_flags').insert(row);
+    if (error) console.warn('spot_flags insert error:', error);
   } catch(e) {}
+}
+// 要確認の1件ずつの表示（種類・日付・ひとこと）
+function admFlagLinesHtml(id) {
+  return (adminFlags[id] || []).map(f => `<div style="font-size:11px;color:#8a1c1c;background:#fdecea;border-radius:6px;padding:3px 6px;margin-top:2px;white-space:pre-wrap;">🔴 ${escHtml(SPOT_FLAG_LABELS[f.flag_type] || f.flag_type || '')}（${escHtml(String(f.created_at || '').slice(5, 10).replace('-', '/'))}）${f.note ? '：' + escHtml(String(f.note)) : '：<span style="color:#9a9a9a;">理由の記入なし</span>'}</div>`).join('');
 }
 async function loadAdminFlags() {
   try {
-    const { data, error } = await getSupabaseClient().from('spot_flags').select('id,spot_id,flag_type,created_at').is('resolved_at', null).order('created_at', { ascending: true });
+    const { data, error } = await getSupabaseClient().from('spot_flags').select('id,spot_id,flag_type,created_at,note').is('resolved_at', null).order('created_at', { ascending: true });
     if (error) return false;
     adminFlags = {};
     (data || []).forEach(r => { (adminFlags[r.spot_id] = adminFlags[r.spot_id] || []).push(r); });
@@ -11600,7 +11609,113 @@ function showLangComingSoon() {
   const REMOTE_TYPES = new Set(['sns', 'video', 'media', 'source']);
   const REMOTE_PT_CAP = 10;
 
-  function evalSpot(type) {
+  // ── BAD評価のひとこと（理由）欄（2026-12-13）──
+  //  ボタンはそのまま。押したあとに「何が違うか」を選ぶ／書くと送信される。
+  //  候補ボタン1タップで送れるようにして、報告の手間を増やしすぎない。理由は必須（空では送れない）。
+  const BAD_REASON_TYPES = new Set(['wrong', 'unclear', 'closed', 'outdated']);
+  const BAD_REASON_INFO = {
+    wrong:    { title: '❌ 場所が違う',   q: 'どこが違いましたか？',     chips: ['ピンの位置がずれている', '別の店・建物だと思う', '同じ店の別の支店だと思う', '動画・写真と景色が違う'] },
+    unclear:  { title: '🤔 特定できない', q: 'どこで迷いましたか？',     chips: ['写真だけでは場所が分からない', '住所に行っても見つからない', 'どの店か絞れない', 'メンバーが本当に行ったか分からない'] },
+    closed:   { title: '🚫 立入不可',     q: 'どんな状態でしたか？',     chips: ['閉店・休業していた', '工事中で入れない', '一般の人は入れない場所', '撮影禁止になっていた'] },
+    outdated: { title: '⚠️ 情報が古い',   q: '何が変わっていましたか？', chips: ['閉店していた', '店名・看板が変わった', '営業時間・メニューが変わった', '写真と今の様子が違う'] },
+  };
+  const FLAG_REASON_MAX = 200;
+  let flagReasonState = null;
+
+  function ensureFlagReasonModal() {
+    let m = document.getElementById('flag-reason-modal');
+    if (m) return m;
+    m = document.createElement('div');
+    m.id = 'flag-reason-modal';
+    m.style.cssText = 'display:none;position:fixed;inset:0;z-index:650;background:rgba(0,0,0,0.65);overflow-y:auto;';
+    m.innerHTML = `
+      <div class="frm-box" style="background:#fff;border-radius:20px;margin:60px 16px 40px;padding:22px 18px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+          <div class="frm-title" style="font-size:17px;font-weight:700;color:#1a1a1a;"></div>
+          <button type="button" class="frm-close" style="background:none;border:none;font-size:22px;cursor:pointer;color:#9a9a9a;">×</button>
+        </div>
+        <div class="frm-spot" style="font-size:12px;color:#9a9a9a;margin-bottom:14px;"></div>
+        <div class="frm-q" style="font-size:14px;font-weight:700;color:#1a1a1a;margin-bottom:8px;"></div>
+        <div class="frm-chips" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;"></div>
+        <textarea class="frm-text" rows="3" maxlength="${FLAG_REASON_MAX}" placeholder="ひとことでOKです（例：ピンが1本となりの通りに立っています）" style="width:100%;box-sizing:border-box;border:1.5px solid #e0e0e0;border-radius:12px;padding:10px;font-size:16px;font-family:inherit;resize:vertical;"></textarea>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;">
+          <div class="frm-msg" style="font-size:12px;color:#c0392b;"></div>
+          <div class="frm-count" style="font-size:11px;color:#9a9a9a;"></div>
+        </div>
+        <div style="font-size:11px;color:#9a9a9a;line-height:1.6;margin-top:6px;">運営が確認して直すために使います。報告は運営だけが読みます。</div>
+        <button type="button" class="frm-send" style="width:100%;margin-top:14px;border:none;border-radius:14px;padding:13px;font-size:15px;font-weight:700;color:#fff;background:#c0392b;cursor:pointer;">送信する</button>
+      </div>`;
+    document.body.appendChild(m);
+    const ta = m.querySelector('.frm-text');
+    const updateCount = () => {
+      m.querySelector('.frm-count').textContent = ta.value.length + ' / ' + FLAG_REASON_MAX;
+      const ok = ta.value.trim().length >= 2;
+      const btn = m.querySelector('.frm-send');
+      btn.style.opacity = ok ? '1' : '0.45';
+      if (ok) m.querySelector('.frm-msg').textContent = '';
+    };
+    ta.addEventListener('input', updateCount);
+    m.addEventListener('click', e => { if (e.target === m) closeFlagReasonModal(); });
+    m.querySelector('.frm-close').addEventListener('click', closeFlagReasonModal);
+    m.querySelector('.frm-send').addEventListener('click', submitFlagReason);
+    m._updateCount = updateCount;
+    return m;
+  }
+
+  function openFlagReasonModal(type) {
+    const info = BAD_REASON_INFO[type];
+    if (!info || !currentSpot) return;
+    const m = ensureFlagReasonModal();
+    flagReasonState = { type, spot: currentSpot };
+    m.querySelector('.frm-title').textContent = info.title + 'と報告';
+    m.querySelector('.frm-spot').textContent = '📍 ' + (currentSpot.name || '');
+    m.querySelector('.frm-q').textContent = info.q + '（下から選ぶか、ひとこと書いてください）';
+    const ta = m.querySelector('.frm-text');
+    ta.value = '';
+    m.querySelector('.frm-msg').textContent = '';
+    const chips = m.querySelector('.frm-chips');
+    chips.innerHTML = '';
+    info.chips.forEach(label => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = label;
+      b.style.cssText = 'border:1.5px solid #f0c4c0;background:#fdf1f0;color:#8a1c1c;border-radius:16px;padding:7px 11px;font-size:12px;font-weight:700;cursor:pointer;';
+      b.addEventListener('click', () => {
+        const cur = ta.value.trim();
+        if (!cur) ta.value = label;
+        else if (!cur.includes(label)) ta.value = (cur + '、' + label).slice(0, FLAG_REASON_MAX);
+        m._updateCount();
+      });
+      chips.appendChild(b);
+    });
+    m._updateCount();
+    m.style.display = 'block';
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeFlagReasonModal() {
+    const m = document.getElementById('flag-reason-modal');
+    if (m) m.style.display = 'none';
+    document.body.style.overflow = '';
+    flagReasonState = null;
+  }
+
+  function submitFlagReason() {
+    const m = document.getElementById('flag-reason-modal');
+    if (!m || !flagReasonState) return;
+    const note = m.querySelector('.frm-text').value.trim().slice(0, FLAG_REASON_MAX);
+    if (note.length < 2) {
+      m.querySelector('.frm-msg').textContent = '候補を選ぶか、ひとこと書いてください';
+      return;
+    }
+    const st = flagReasonState;
+    closeFlagReasonModal();
+    if (currentSpot !== st.spot) return;
+    evalSpot(st.type, note);
+    showEvalToast('📝 報告を受け付けました。運営が確認します');
+  }
+
+  function evalSpot(type, note) {
     if (!currentSpot) return;
 
     // 現地系（行って確認／構図一致）は、GPS確認済みの「巡礼した！」報告がないと評価できない
@@ -11639,6 +11754,12 @@ function showLangComingSoon() {
       }
     }
 
+    // BAD評価は、ひとこと（理由）を書いてもらってから送る（2026-12-13）
+    if (BAD_REASON_TYPES.has(type) && typeof note !== 'string') {
+      openFlagReasonModal(type);
+      return;
+    }
+
     const weight = EVAL_WEIGHTS[type] || 0;
     currentSpot.trustScore += weight;
     if (weight > 0) {
@@ -11649,7 +11770,7 @@ function showLangComingSoon() {
 
     // フラグ判定
     // マイナス評価は1回でも運営に届ける（管理画面の「🔴 要確認」に出る）
-    if (weight < 0 && typeof sendSpotFlag === 'function') sendSpotFlag(currentSpot, type);
+    if (weight < 0 && typeof sendSpotFlag === 'function') sendSpotFlag(currentSpot, type, note);
     if (currentSpot.badCount >= 5 && currentSpot.trustScore < 0) {
       currentSpot.adminLevel = 'flagged';
       alert('⚠️ このスポットに「要確認」フラグが立ちました。管理者の確認をお待ちください。');
@@ -11729,7 +11850,7 @@ function showLangComingSoon() {
     if (spotBoost) notes.push(spotBoost.label || spotBoost.emoji);
     const multiplierNote = multiplier > 1 ? ` (×${multiplier.toFixed(1)} ${notes.join('・')})` : '';
     // 現地系（GPS確認済み）は即時付与。リモート確認・誤情報報告系は引き続き確定待ち。
-    addPendingPoint(currentSpot.name, labelMap[type] + multiplierNote, finalPt, ONSITE_TYPES.has(type), type, basePt, multiplier);
+    addPendingPoint(currentSpot.name, labelMap[type] + multiplierNote, finalPt, ONSITE_TYPES.has(type), type, basePt, multiplier, note);
 
     // スコア表示を一瞬色変え
     const scoreEl = document.getElementById('card-trust-score');
@@ -13173,14 +13294,16 @@ const _origEvalSpot = evalSpot;
 // ポイントの記録と付与はデータベース側の関数 award_points で行う（2026-11-29 セキュリティ修正）。
 //  ・点数の上限、即時付与か確定待ちか、1スポット1種類1回の判定は、すべてデータベース側で決める
 //  ・kind：'gps' / 'xshare' / 評価の種類（visited・matched・sns など）
-function addPendingPoint(spotName, typeLabel, pt, applyNow, kind, basePt, multiplier) {
+function addPendingPoint(spotName, typeLabel, pt, applyNow, kind, basePt, multiplier, note) {
   getSupabaseClient().auth.getUser().then(({ data }) => {
     if (!data.user) return;
-    getSupabaseClient().rpc('award_points', {
+    const args = {
       p_kind: kind, p_spot_name: spotName, p_label: typeLabel,
       p_base: (typeof basePt === 'number') ? basePt : pt,
       p_multiplier: (typeof multiplier === 'number') ? multiplier : 1,
-    }).then(({ data: r, error }) => {
+    };
+    if (typeof note === 'string' && note.trim()) args.p_note = note.trim().slice(0, 200);
+    getSupabaseClient().rpc('award_points', args).then(({ data: r, error }) => {
       if (error) console.error('award_points error:', error);
       else if (r && !r.ok && r.error !== 'already') console.warn('award_points:', r.error);
     });
