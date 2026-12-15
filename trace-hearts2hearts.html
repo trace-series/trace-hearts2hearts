@@ -7384,7 +7384,7 @@ let adminMediaNewSource = '';
 function adminFileBase(spot, items) {
   const first = items.find(m => m.media_type === 'photo' && m.url && m.url.indexOf('/spot-photos/') !== -1);
   if (first) {
-    const f = decodeURIComponent(first.url.split('/spot-photos/')[1].split('?')[0]).split('/').pop().replace(/\.jpe?g$/i, '');
+    const f = decodeURIComponent(first.url.split('/spot-photos/')[1].split('?')[0]).split('/').pop().replace(/\.(jpe?g|webp)$/i, '');
     const b = f.replace(/-\d{10,}$/, '').replace(/_\d+$/, '').replace(/[^a-z0-9_-]/gi, '').toLowerCase();
     if (b && !/^spot$/.test(b)) return b;
   }
@@ -7462,7 +7462,7 @@ function adminNextPhotoNo() {
   let n = 0;
   if (base) adminMediaItems.forEach(m => {
     [m.url, m.replacedUrl].forEach(u => {
-      const mm = u && u.match(new RegExp('/' + base + '_(\\d+)(-\\d+)?\\.jpe?g', 'i'));
+      const mm = u && u.match(new RegExp('/' + base + '_(\\d+)(-\\d+)?\\.(jpe?g|webp)', 'i'));
       if (mm) n = Math.max(n, parseInt(mm[1], 10));
     });
   });
@@ -7545,7 +7545,7 @@ async function saveAdminMedia() {
   let n = 0;
   adminMediaItems.forEach(m => {
     [m.url, m.replacedUrl].forEach(u => {
-      const mm = u && u.match(new RegExp('/' + base + '_(\\d+)(-\\d+)?\\.jpe?g', 'i'));
+      const mm = u && u.match(new RegExp('/' + base + '_(\\d+)(-\\d+)?\\.(jpe?g|webp)', 'i'));
       if (mm) n = Math.max(n, parseInt(mm[1], 10));
     });
   });
