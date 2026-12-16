@@ -9771,6 +9771,8 @@ function checkGpsBonus(spot) {
       const dist = calcDistance(pos.coords.latitude, pos.coords.longitude, spot.lat, spot.lng);
       const distKm = (dist / 1000).toFixed(1);
       distEl.textContent = `現在地から ${distKm} km`;
+      // 200m以内に来たことを記録（ログインの有無に関係なく。保存はスポット番号と時刻だけで位置は残さない）
+      try { if (dist <= GPS_BONUS_DISTANCE && spot && spot.no != null) logAppEvent('arrive', spot.no, 'gps'); } catch(e) {}
 
       // 200m以内でボーナス付与（1スポット1回限り）
       if (dist <= GPS_BONUS_DISTANCE && !hasGpsBonusReceived(spot.name)) {
