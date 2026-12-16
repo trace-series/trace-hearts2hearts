@@ -30,6 +30,8 @@ CONFIG = {
     "app_file": "trace-hearts2hearts.html",
     "base_url": "https://trace-series.github.io/trace-hearts2hearts/",
     "theme": "#7ec8e3",
+    # Googleアナリティクスの計測ID（アプリ本体と同じ）。聖地一覧のページを見た人数を数える
+    "ga_id": "G-0X2WGS4SNE",
     # メンバーのページの住所（英字）。表示はカタカナのまま
     "members": {
         "ジウ": "jiwoo", "カルメン": "carmen", "ユハ": "yuha", "ステラ": "stella",
@@ -176,8 +178,11 @@ def page(title, desc, canonical, body, crumbs, jsonld, image=None, prefix=""):
     ld = "".join('<script type="application/ld+json">%s</script>' % json.dumps(x, ensure_ascii=False) for x in jsonld)
     crumb_html = " ＞ ".join(('<a href="%s">%s</a>' % (esc(u), esc(t))) if u else esc(t) for t, u in crumbs)
     og_img = '<meta property="og:image" content="%s">' % esc(image) if image else ""
+    ga = ('<script async src="https://www.googletagmanager.com/gtag/js?id={0}"></script>'
+          '<script>window.dataLayer=window.dataLayer||[];function gtag(){{dataLayer.push(arguments);}}'
+          'gtag("js",new Date());gtag("config","{0}",{{page_group:"seo"}});</script>').format(CONFIG["ga_id"]) if CONFIG.get("ga_id") else ""
     return f"""<!DOCTYPE html>
-<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="ja"><head>{ga}<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{esc(title)}</title><meta name="description" content="{esc(desc)}">
 <link rel="canonical" href="{esc(canonical)}">
 <meta property="og:type" content="article"><meta property="og:title" content="{esc(title)}"><meta property="og:description" content="{esc(desc)}"><meta property="og:url" content="{esc(canonical)}">{og_img}
