@@ -8188,7 +8188,7 @@ function setOpenVia(v) { _openVia = v; }
 function defaultOpenVia(v) { if (!_openVia) _openVia = v; }
 function logAppEvent(event, spotNo, method) {
   if (traceDontCount() || spotNo == null) return;
-  try { const k = 'trace_ev_' + event + '_' + spotNo; if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, '1'); } catch(e) {}
+  try { const k = 'trace_ev_' + event + '_' + spotNo + (method && String(method).indexOf('route') === 0 ? '_' + method : ''); if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, '1'); } catch(e) {}
   try {
     fetch(`${SUPABASE_URL}/rest/v1/app_spot_events`, {
       method: 'POST',
@@ -8198,6 +8198,15 @@ function logAppEvent(event, spotNo, method) {
     }).catch(() => {});
   } catch(e) {}
 }
+// コース（回る順番）画面のGoogleマップのリンクを押したら、行き先のスポットごとに「navi」として記録する（method=route_chunk／route_leg／route_stop）
+document.addEventListener('click', function (e) {
+  try {
+    const a = e.target && e.target.closest ? e.target.closest('a[data-tpnav]') : null;
+    if (!a) return;
+    const method = a.getAttribute('data-tpnav');
+    String(a.getAttribute('data-spots') || '').split(',').forEach(function (n) { if (/^\d{1,6}$/.test(n)) logAppEvent('navi', n, method); });
+  } catch (err) {}
+}, true);
 function logAppVisit() {
   if (traceDontCount()) return;
   try {
@@ -13809,13 +13818,13 @@ function tpShow(ordered, optimized, quiet) {
         <span class="ttl">No.${s.no == null ? '—' : s.no} ${tpEsc(s.name)}</span>${s.is_trace_original ? '<span class="badge">Trace独自特定</span>' : ''}${s.is_closed ? '<span class="badge gray">閉業</span>' : ''}
         <div class="sub">${tpEsc(tpMembers(s).join('・'))}／滞在 ${stay}分${s.sub ? '｜' + tpEsc(String(s.sub).slice(0, 80)) : ''}</div>
         ${s.address ? `<div class="addr">${tpEsc(s.address)}</div>` : ''}
-        <div class="links"><a href="${tpMapsSearchURL(s)}" target="_blank" rel="noopener">Googleマップで開く</a>${s.source_url ? `<a href="${tpEsc(s.source_url)}" target="_blank" rel="noopener">出典を見る</a>` : ''}</div>
+        <div class="links"><a data-tpnav="route_stop" data-spots="${s.no == null ? '' : s.no}" href="${tpMapsSearchURL(s)}" target="_blank" rel="noopener">Googleマップで開く</a>${s.source_url ? `<a href="${tpEsc(s.source_url)}" target="_blank" rel="noopener">出典を見る</a>` : ''}</div>
         </div></li>`;
       if (i < day.legs.length) {
         const leg = day.legs[i];
         const nx = day.stops[i + 1].spot;
         html += `<li class="leg"><div class="ltime">${locked ? '' : tpFmt(st.dep)}</div><div class="rail"></div>
-          <div class="lbody">${tpEsc(leg.label)}<a class="tp-legmap" href="${tpMapsLegURL(s, nx, leg.mode)}" target="_blank" rel="noopener">Googleマップで確認</a></div></li>`;
+          <div class="lbody">${tpEsc(leg.label)}<a class="tp-legmap" data-tpnav="route_leg" data-spots="${nx.no == null ? '' : nx.no}" href="${tpMapsLegURL(s, nx, leg.mode)}" target="_blank" rel="noopener">Googleマップで確認</a></div></li>`;
       }
       idx++;
     });
@@ -13829,7 +13838,7 @@ function tpShow(ordered, optimized, quiet) {
     const chunks = [];
     for (let i = 0; i < ordered.length - 1; i += TP_MAPS_CHUNK - 1) chunks.push([i, Math.min(i + TP_MAPS_CHUNK - 1, ordered.length - 1)]);
     html += '<div class="tp-mapchunks">' + chunks.map(([a, b], k) =>
-      `<a class="go" style="width:auto;flex:1 1 200px;margin-top:4px;font-size:15px;min-height:46px;text-decoration:none;text-align:center;padding:12px" href="${tpMapsChunkURL(ordered.slice(a, b + 1))}" target="_blank" rel="noopener">🧭 Googleマップで道案内${chunks.length > 1 ? `（${a + 1}〜${b + 1}か所目）` : ''}</a>`).join('') + '</div>';
+      `<a class="go" style="width:auto;flex:1 1 200px;margin-top:4px;font-size:15px;min-height:46px;text-decoration:none;text-align:center;padding:12px" data-tpnav="route_chunk" data-spots="${ordered.slice(a, b + 1).map(x => x.no).filter(n => n != null).join(',')}" href="${tpMapsChunkURL(ordered.slice(a, b + 1))}" target="_blank" rel="noopener">🧭 Googleマップで道案内${chunks.length > 1 ? `（${a + 1}〜${b + 1}か所目）` : ''}</a>`).join('') + '</div>';
   }
   html += `<div class="actions"><button type="button" id="tp-copy">コースをテキストでコピー</button></div>
     <ul class="notes">
