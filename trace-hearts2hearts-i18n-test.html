@@ -10455,7 +10455,7 @@ async function submitNewSpot() {
       const badge = document.getElementById('notice-count-badge');
       if (error || !data || data.length === 0) { if (wrap) wrap.style.display = 'none'; return; }
       if (wrap) wrap.style.display = 'block';
-      if (badge) badge.textContent = data.length + '件';
+      if (badge) badge.textContent = (typeof APP_LANG === 'undefined' || APP_LANG === 'ja') ? data.length + '件' : String(data.length);
       if (list) list.innerHTML = data.map(function(n) {
         return '<div style="padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.08)"><div style="font-size:13px;font-weight:700;color:#ececec">' + escapeHtml(n.title) + '</div>' + (n.body ? '<div style="font-size:12px;color:rgba(255,255,255,0.6)">' + escapeHtml(n.body) + '</div>' : '') + '</div>';
       }).join('');
