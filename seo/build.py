@@ -32,6 +32,9 @@ CONFIG = {
     "theme": "#7ec8e3",
     # Googleアナリティクスの計測ID（アプリ本体と同じ）。聖地一覧のページを見た人数を数える
     "ga_id": "G-0X2WGS4SNE",
+    # 多言語の一覧ページを本番に出すか。False の間は index.html は日本語だけで、
+    # 確認用の index-i18n-test.html（検索に出ない）だけに言語切替を付ける（2026-12-17）
+    "i18n_live": False,
     # メンバーのページの住所（英字）。表示はカタカナのまま
     "members": {
         "ジウ": "jiwoo", "カルメン": "carmen", "ユハ": "yuha", "ステラ": "stella",
@@ -57,6 +60,73 @@ ABROAD = [
     (re.compile(r"Singapore|シンガポール"), "シンガポール"),
 ]
 NOT_PUBLIC_PHOTO = re.compile(r"bubble", re.I)  # bubble 由来の写真は外に出さない
+
+# ── 多言語（2026-12-17）──
+# 辞書は seo/i18n.json（正本はGoogleスプレッドシート「Trace × Muse 連絡帳」の「多言語辞書」シート）。
+# ページのHTMLは日本語のまま（検索エンジン向け）。日本語以外の端末では、ページの中の小さなプログラムが表示だけ訳す。
+# 言語の選択はアプリと同じ記録（tracehearts2hearts_lang）を使うので、アプリで選んだ言語で開く。
+I18N_FILE = os.path.join(ROOT, "seo", "i18n.json")
+I18N_PREFIXES = ("list.", "member.", "unit.", "seo.", "card.original_badge")
+MEMBER_KEYS = {"全員": "member.all", "カルメン": "member.carmen", "ジウ": "member.jiwoo", "ユハ": "member.yuha", "ステラ": "member.stella",
+               "ジュウン": "member.juun", "エイナ": "member.ana", "イアン": "member.ian", "イェオン": "member.yeon"}
+
+
+def i18n_dict():
+    try:
+        d = json.load(open(I18N_FILE, encoding="utf-8"))
+    except Exception:
+        return {}
+    return {k: v for k, v in d.items() if k.startswith(I18N_PREFIXES)}
+
+
+def tr(key, ja, **vars_):
+    """日本語をそのまま出しつつ、訳すための印（data-i18n）を付ける"""
+    attrs = ' data-i18n="%s"' % esc(key)
+    if vars_:
+        attrs += " data-i18n-vars='%s'" % esc(json.dumps(vars_, ensure_ascii=False))
+    return "<span%s>%s</span>" % (attrs, esc(ja))
+
+
+I18N_JS = r"""
+(function(){
+var L=['ja','en','ko','zh-TW','zh-CN'],K='tracehearts2hearts_lang';
+function det(){try{var q=new URLSearchParams(location.search).get('lang');if(q&&L.indexOf(q)>=0){try{localStorage.setItem(K,q)}catch(e){}return q}}catch(e){}
+try{var s=localStorage.getItem(K);if(s&&L.indexOf(s)>=0)return s}catch(e){}
+var ls=navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||'ja'];
+for(var i=0;i<ls.length;i++){var l=String(ls[i]||'').toLowerCase();if(l.indexOf('ja')===0)return'ja';if(l.indexOf('ko')===0)return'ko';if(l.indexOf('zh')===0)return/hant|tw|hk|mo/.test(l)?'zh-TW':'zh-CN';if(l.indexOf('en')===0)return'en'}return'en'}
+var lang=det(),idx=Math.max(0,L.indexOf(lang));
+function t(k,v){var r=D[k],s=r?(r[idx]||r[0]):k;if(v)for(var x in v)s=s.split('{'+x+'}').join(v[x]);return s}
+function dur(m){m=+m;if(m<60)return t('unit.min',{n:Math.max(m,1)});if(m<2880)return t('unit.hour',{n:Math.floor(m/60)})+(m%60?t('unit.min',{n:m%60}):'');return t('unit.day',{n:Math.floor(m/1440)})}
+function apply(){
+ var sel=document.getElementById('lang-sel');if(sel){sel.value=lang;sel.onchange=function(){try{localStorage.setItem(K,sel.value)}catch(e){}var u=new URL(location.href);u.searchParams.delete('lang');location.replace(u.toString())}}
+ if(lang==='ja')return;
+ document.documentElement.lang=lang;
+ document.querySelectorAll('[data-i18n]').forEach(function(el){var v={};try{v=JSON.parse(el.getAttribute('data-i18n-vars')||'{}')}catch(e){}
+  for(var x in v){if(typeof v[x]==='string'&&v[x].indexOf('mins:')===0)v[x]=dur(v[x].slice(5));}
+  el.textContent=t(el.getAttribute('data-i18n'),v)});
+ document.querySelectorAll('.mems').forEach(function(el){var ns=el.querySelectorAll('[data-i18n]');if(ns.length>1)el.querySelectorAll('.sep').forEach(function(s){s.textContent=', '})});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',apply);else apply();
+})();
+"""
+
+
+def i18n_head():
+    d = i18n_dict()
+    return "<script>var D=%s;%s</script>" % (json.dumps(d, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/"), I18N_JS)
+
+
+LANG_SEL = ('<select id="lang-sel" aria-label="Language" style="float:right;font-size:13px;border:1px solid var(--line);border-radius:8px;padding:2px 4px;background:#fff">'
+            '<option value="ja">日本語</option><option value="en">English</option><option value="ko">한국어</option>'
+            '<option value="zh-TW">繁體中文</option><option value="zh-CN">简体中文</option></select>')
+
+
+def member_html(s):
+    """メンバー名（訳せるよう1人ずつ印を付ける）"""
+    ms = members_of(s)
+    if not ms or ms == ["全員"]:
+        return tr("member.all", "全員")
+    return '<span class="mems">' + '<span class="sep">・</span>'.join(tr(MEMBER_KEYS[m], m) if m in MEMBER_KEYS else esc(m) for m in ms) + "</span>"
 
 
 def esc(t):
@@ -174,7 +244,7 @@ footer{color:var(--sub);font-size:13px;border-top:1px solid var(--line);margin-t
 """ % {"theme": CONFIG["theme"]}
 
 
-def page(title, desc, canonical, body, crumbs, jsonld, image=None, prefix=""):
+def page(title, desc, canonical, body, crumbs, jsonld, image=None, prefix="", i18n=False):
     ld = "".join('<script type="application/ld+json">%s</script>' % json.dumps(x, ensure_ascii=False) for x in jsonld)
     crumb_html = " ＞ ".join(('<a href="%s">%s</a>' % (esc(u), esc(t))) if u else esc(t) for t, u in crumbs)
     og_img = '<meta property="og:image" content="%s">' % esc(image) if image else ""
@@ -187,11 +257,11 @@ def page(title, desc, canonical, body, crumbs, jsonld, image=None, prefix=""):
 <link rel="canonical" href="{esc(canonical)}">
 <meta property="og:type" content="article"><meta property="og:title" content="{esc(title)}"><meta property="og:description" content="{esc(desc)}"><meta property="og:url" content="{esc(canonical)}">{og_img}
 <meta name="twitter:card" content="summary_large_image">
-<style>{CSS}{ORIG_CSS}</style>{ld}</head>
-<body><header><a href="{prefix}index.html">{esc(CONFIG['group'])}の聖地巡礼｜{esc(CONFIG['app_name'])}</a><div class="crumb">{crumb_html}</div></header>
+<style>{CSS}{ORIG_CSS}</style>{ld}{i18n_head() if i18n else ""}</head>
+<body><header>{LANG_SEL if i18n else ""}<a href="{prefix}index.html">{tr("seo.header", CONFIG['group'] + "の聖地巡礼｜" + CONFIG['app_name'], group=CONFIG['group'], app=CONFIG['app_name'])}</a><div class="crumb">{crumb_html}</div></header>
 <main>{body}</main>
-<footer><p>{esc(CONFIG['app_name'])}は、{esc(CONFIG['group_ja'])}のメンバーが実際に訪れた場所を、出典つきで集めた聖地巡礼マップです。アプリでは、聖地をタップするとそのまま道案内でき、行きたい聖地を選ぶと回る順番も自動で組めます。巡礼の記録やポイントも貯まります。</p>
-<p><a href="{prefix}../{esc(CONFIG['app_file'])}?from=seo">{esc(CONFIG['app_name'])}を開く</a> ／ <a href="{prefix}index.html">聖地の一覧</a> ／ <a href="{prefix}new.html">新着の聖地</a> ／ <a href="{prefix}original.html">Trace独自特定</a></p></footer>
+<footer><p>{tr("seo.footer_about", CONFIG['app_name'] + "は、" + CONFIG['group_ja'] + "のメンバーが実際に訪れた場所を、出典つきで集めた聖地巡礼マップです。アプリでは、聖地をタップするとそのまま道案内でき、行きたい聖地を選ぶと回る順番も自動で組めます。巡礼の記録やポイントも貯まります。", app=CONFIG['app_name'], group=CONFIG['group'])}</p>
+<p><a href="{prefix}../{esc(CONFIG['app_file'])}?from=seo">{tr("seo.open_app", CONFIG['app_name'] + "を開く", app=CONFIG['app_name'])}</a> ／ <a href="{prefix}index.html">{tr("seo.nav_list", "聖地の一覧")}</a> ／ <a href="{prefix}new.html">{tr("list.new_spots", "新着の聖地")}</a> ／ <a href="{prefix}original.html">{tr("list.badge_original", "Trace独自特定")}</a></p></footer>
 </body></html>
 """
 
@@ -222,6 +292,17 @@ def found_info(s):
     return when, took
 
 
+def took_mins(s):
+    idt = parse_ts(s.get("identified_at"))
+    pub = parse_ts(s.get("source_published_at"))
+    return int((idt - pub).total_seconds() // 60) if idt and pub and idt >= pub else 0
+
+
+def when_short(s):
+    idt = parse_ts(s.get("identified_at"))
+    return f"{idt:%Y/%-m/%-d %H:%M}" if idt else ""
+
+
 ORIG_CSS = """
 .orig{border:2px solid #d4a017;background:#fffaf0;border-radius:14px;padding:14px 16px;margin:20px 0}
 .orig h2{margin:0 0 4px;color:#8a6500}.orig p.note{margin:0 0 8px;font-size:14px;color:var(--sub)}
@@ -239,10 +320,10 @@ def orig_li(s, prefix=""):
     a, b = area_of(s["address"])
     where = city_of(s["address"]) or b
     when, took = found_info(s)
-    took_html = f'<span class="took">⚡ 公開から{esc(took)}で特定</span>' if took else ""
-    when_html = f'<span class="when">特定 {esc(when)}</span>' if when else ""
+    took_html = ('<span class="took">%s</span>' % tr("seo.took", f"⚡ 公開から{took}で特定", time="mins:%d" % took_mins(s))) if took else ""
+    when_html = ('<span class="when">%s</span>' % tr("seo.identified", f"特定 {when}", date=when_short(s))) if when else ""
     return ('<li><a href="%s%s.html">%s</a><div class="meta">%s ／ %s</div><div>%s%s</div>%s</li>' % (
-        prefix, s["no"], esc(clean_name(s["name"])), esc(member_label(s["member"])), esc(where), took_html, when_html,
+        prefix, s["no"], esc(clean_name(s["name"])), member_html(s["member"]), esc(where), took_html, when_html,
         app_btn(s, prefix)))
 
 
@@ -252,15 +333,15 @@ def app_link(no):
 
 def app_btn(s, prefix=""):
     """一覧の各行に付ける「アプリで道案内」ボタン（そのスポットのカードが直接開く。from=seo でアプリ側に記録される）"""
-    return '<div><a class="applink" href="%s%s">📍 アプリで道案内</a></div>' % (prefix, esc(app_link(s["no"])))
+    return '<div><a class="applink" href="%s%s">%s</a></div>' % (prefix, esc(app_link(s["no"])), tr("seo.navi_btn", "📍 アプリで道案内"))
 
 
 def spot_li(s, prefix=""):
     a, b = area_of(s["address"])
     where = city_of(s["address"]) or b
-    mark = '<span class="mark">🏅独自特定</span>' if s.get("is_trace_original") else ""
+    mark = ('<span class="mark">🏅%s</span>' % tr("list.badge_original", "独自特定")) if s.get("is_trace_original") else ""
     return '<li><a href="%s%s.html">%s</a>%s<div class="meta">%s ／ %s%s</div>%s</li>' % (
-        prefix, s["no"], esc(clean_name(s["name"])), mark, esc(member_label(s["member"])), esc(where),
+        prefix, s["no"], esc(clean_name(s["name"])), mark, member_html(s["member"]), esc(where),
         (" ／ " + esc(clean_text(s["series"]))) if s.get("series") else "", app_btn(s, prefix))
 
 
@@ -485,26 +566,33 @@ def build():
     jp = sum(len(v) for (k, _), v in area_map.items() if k == "日本")
     title = f"{G}の聖地巡礼まとめ（全{len(spots)}か所）- {CONFIG['app_name']}"
     desc = f"{G}のメンバーが訪れた聖地を全{len(spots)}か所（日本{jp}か所）、出典つきでまとめた一覧。メンバー別・旅別・地域別に探せて、アプリならタップで道案内。"
-    body = [f"<h1>{esc(G)}の聖地巡礼まとめ</h1>",
-            f'<p class="lead">メンバーが実際に訪れた場所 全{len(spots)}か所（日本{jp}か所・海外{len(spots)-jp}か所）。すべて出典つき。最終更新 {now:%Y年%-m月%-d日}</p>',
-            f'<a class="cta" href="../{esc(CONFIG["app_file"])}?from=seo">{esc(CONFIG["app_name"])}を開く<small>タップで道案内・回る順番の自動作成・巡礼記録</small></a>',
-            ('<div class="orig"><h2>🏅 Traceが独自に特定した聖地（%dか所）</h2><p class="note">映像や写真の背景から、Traceが独自に場所を割り出しました。元の動画・投稿の公開から特定までの時間つき。</p><ul class="list">' % len(origs)
-             + "".join(orig_li(x) for x in origs[:5]) + '</ul><p><a href="original.html">独自に特定した聖地をすべて見る</a></p></div>') if origs else "",
-            "<h2>新着の聖地</h2><ul class=\"list\">" + "".join(spot_li(x) for x in fresh[:5]) + '</ul><p><a href="new.html">新着の聖地をもっと見る</a></p>',
-            "<h2>メンバー別</h2><div class=\"grid\">" + "".join(
-                f'<a href="member/{CONFIG["members"][m]}.html">{esc(m)}<div class="meta">{len(member_map.get(m, []))}か所</div></a>'
+    ab = len(spots) - jp
+    body = [f"<h1>{tr('list.title', G + 'の聖地巡礼まとめ')}</h1>",
+            f'<p class="lead">{tr("list.lead", "メンバーが実際に訪れた場所")} {tr("seo.count_total", f"全{len(spots)}か所（日本{jp}か所・海外{ab}か所）。", n=len(spots), jp=jp, ab=ab)}{tr("list.all_sourced", "すべて出典つき")}。 {tr("list.last_updated", "最終更新")} {now:%Y/%-m/%-d}</p>',
+            f'<a class="cta" href="../{esc(CONFIG["app_file"])}?from=seo">{tr("seo.open_app", CONFIG["app_name"] + "を開く", app=CONFIG["app_name"])}<small>{tr("list.app_pitch", "タップで道案内・回る順番の自動作成・巡礼記録")}</small></a>',
+            ('<div class="orig"><h2>%s</h2><p class="note">%s</p><ul class="list">' % (
+                tr("seo.orig_heading", "🏅 Traceが独自に特定した聖地（%dか所）" % len(origs), n=len(origs)),
+                tr("seo.orig_note", "映像や写真の背景から、Traceが独自に場所を割り出しました。元の動画・投稿の公開から特定までの時間つき。"))
+             + "".join(orig_li(x) for x in origs[:5]) + '</ul><p><a href="original.html">%s</a></p></div>' % tr("seo.orig_more", "独自に特定した聖地をすべて見る")) if origs else "",
+            f"<h2>{tr('list.new_spots', '新着の聖地')}</h2><ul class=\"list\">" + "".join(spot_li(x) for x in fresh[:5]) + '</ul><p><a href="new.html">%s</a></p>' % tr("list.new_more", "新着の聖地をもっと見る"),
+            f"<h2>{tr('list.by_member', 'メンバー別')}</h2><div class=\"grid\">" + "".join(
+                f'<a href="member/{CONFIG["members"][m]}.html">{tr(MEMBER_KEYS[m], m)}<div class="meta">{tr("unit.places", str(len(member_map.get(m, []))) + "か所", n=len(member_map.get(m, [])))}</div></a>'
                 for m in CONFIG["members"] if member_map.get(m)) + "</div>",
-            "<h2>企画・旅別</h2><div class=\"grid\">" + "".join(
-                f'<a href="series/{slug(sr)}.html">{esc(clean_text(sr))}<div class="meta">{len(v)}か所</div></a>'
+            f"<h2>{tr('list.by_series', '企画・旅別')}</h2><div class=\"grid\">" + "".join(
+                f'<a href="series/{slug(sr)}.html">{esc(clean_text(sr))}<div class="meta">{tr("unit.places", str(len(v)) + "か所", n=len(v))}</div></a>'
                 for sr, v in sorted(series_map.items(), key=lambda x: -len(x[1]))) + "</div>"]
     for (kind, label), items in sorted(area_map.items(), key=lambda x: (x[0][0] != "日本", -len(x[1]))):
         body.append(f'<h2 id="{slug(label)}">{esc(label)}（{len(items)}）</h2><ul class="list">' + "".join(spot_li(x) for x in items) + "</ul>")
     ld = [{"@context": "https://schema.org", "@type": "CollectionPage", "name": f"{G}の聖地巡礼まとめ", "url": canon, "description": desc}]
-    open(os.path.join(out, "index.html"), "w", encoding="utf-8").write(page(title, desc, canon, "\n".join(body), [(f"{G}の聖地", None)], ld))
+    open(os.path.join(out, "index.html"), "w", encoding="utf-8").write(page(title, desc, canon, "\n".join(body), [(f"{G}の聖地", None)], ld, i18n=CONFIG.get("i18n_live", False)))
+    if not CONFIG.get("i18n_live", False):
+        test = page(title, desc, canon, "\n".join(body), [(f"{G}の聖地", None)], ld, i18n=True)
+        test = test.replace("<head>", '<head><meta name="robots" content="noindex,nofollow">', 1)
+        open(os.path.join(out, "index-i18n-test.html"), "w", encoding="utf-8").write(test)
     written.append((canon, None))
 
     # 消えた（非公開になった）聖地のページを片づける
-    keep = {f"{s['no']}.html" for s in spots} | {"index.html", "new.html", "original.html"}
+    keep = {f"{s['no']}.html" for s in spots} | {"index.html", "new.html", "original.html", "index-i18n-test.html"}
     for f in os.listdir(out):
         if f.endswith(".html") and f not in keep:
             os.remove(os.path.join(out, f))
