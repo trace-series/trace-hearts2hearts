@@ -6431,6 +6431,9 @@ async function initMap() {
     markers.push(marker);
   });
 
+  // ピンを置いた直後にカテゴリの件数を付ける（ログインしていない人にも最初から件数を見せる・2026-12-17）
+  try { applyFilters(); } catch (e) {}
+
   // ?spot=No. で開いたらそのスポットへ。TikTokから来た人には案内を出す
   if (!handleSpotDeepLink()) showTikTokWelcome();
 }
