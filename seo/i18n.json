@@ -1342,5 +1342,12 @@
 "{group} 성지순례 정리 (총 {n}곳) - {app}",
 "{group} 聖地巡禮總整理（共 {n} 處）- {app}",
 "{group} 圣地巡礼汇总（共 {n} 处）- {app}"
+],
+"settings.notice_title": [
+"⚠️ ご利用にあたって",
+"⚠️ Please read before use",
+"⚠️ 이용 시 주의사항",
+"⚠️ 使用須知",
+"⚠️ 使用须知"
 ]
 }
