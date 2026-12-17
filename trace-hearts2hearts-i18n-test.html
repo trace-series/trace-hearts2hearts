@@ -5161,7 +5161,7 @@ function showBoostPopup(item, dismissKey) {
   let periodHtml;
   if (b.spots && b.spots.length) {
     periodHtml = b.spots.slice().sort((x, y) => x.start < y.start ? -1 : 1).map(x => {
-      const st = (t >= x.start && t <= x.end) ? '<span style="color:#ffd700;font-weight:700;">' + (/イルミ/.test(b.name || '') ? tr('notice.lit') : tr('notice.live')) + '</span>' : (t > x.end ? '<span style="opacity:.5;">' + tr('notice.ended') + '</span>' : '');
+      const st = (t >= x.start && t <= x.end) ? '<span style="color:#ffd700;font-weight:700;">' + (/イルミ/.test(b.nameJa || b.name || '') ? tr('notice.lit') : tr('notice.live')) + '</span>' : (t > x.end ? '<span style="opacity:.5;">' + tr('notice.ended') + '</span>' : '');
       return `<div style="display:flex;justify-content:space-between;gap:8px;padding:2px 0;"><span style="text-align:left;">${x.name}</span><span style="white-space:nowrap;">${_fmtMD(x.start)}〜${_fmtMD(x.end)} ${st}</span></div>`;
     }).join('');
   } else {
@@ -9030,6 +9030,18 @@ async function admFillFromSource() {
 
 // ④ イベント・ポイントアップを管理画面から設定（Supabase：app_events）
 let appEventsLoaded = false;
+// お知らせ・イベントの自動翻訳を1回だけ取りに行く（Edge Function translate-notices）
+let _autoTrPromise = null;
+function fetchAutoTranslations() {
+  if (!_autoTrPromise) {
+    _autoTrPromise = fetch(SUPABASE_URL + '/functions/v1/translate-notices', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_ANON_KEY },
+      body: JSON.stringify({ lang: APP_LANG })
+    }).then(r => r.json()).catch(() => ({}));
+  }
+  return _autoTrPromise;
+}
 let appEventsPromise = null;
 function loadAppEvents() {
   if (appEventsPromise) return appEventsPromise;
@@ -9040,7 +9052,16 @@ function loadAppEvents() {
       });
       if (!res.ok) return;
       const rows = await res.json();
-      GROUP_CONFIG.spotBoosts = rows.filter(r => r.is_active !== false).map(appEventToBoost);
+      let boosts = rows.filter(r => r.is_active !== false).map(appEventToBoost);
+      // イベント名・ラベル・説明の自動翻訳（2026-12-17、日本語以外の人だけ。管理画面用の rows は日本語のまま）
+      if (typeof APP_LANG !== 'undefined' && APP_LANG !== 'ja') {
+        try {
+          const d = await fetchAutoTranslations();
+          const m = {}; (d && d.events || []).forEach(x => { m[x.id] = x; });
+          boosts = boosts.map(b => { const x = m[b.id]; return x ? Object.assign({}, b, { nameJa: b.name, name: x.name || b.name, label: x.label || b.label, desc: x.description || b.desc }) : b; });
+        } catch (e) {}
+      }
+      GROUP_CONFIG.spotBoosts = boosts;
       GROUP_CONFIG._appEventRows = rows;
       appEventsLoaded = true;
     } catch(e) {}
@@ -10451,11 +10472,7 @@ async function submitNewSpot() {
   function getNoticeTranslations() {
     if (typeof APP_LANG === 'undefined' || APP_LANG === 'ja') return Promise.resolve({});
     if (!_noticeTrPromise) {
-      _noticeTrPromise = fetch(SUPABASE_URL + '/functions/v1/translate-notices', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_ANON_KEY },
-        body: JSON.stringify({ lang: APP_LANG })
-      }).then(r => r.json()).then(d => {
+      _noticeTrPromise = fetchAutoTranslations().then(d => {
         const m = {};
         (d && d.translations || []).forEach(t => { m[t.id] = t; });
         return m;
