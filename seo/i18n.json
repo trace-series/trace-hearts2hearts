@@ -1254,93 +1254,93 @@
 ],
 "app.title": [
 "Trace Hearts2Hearts — 聖地巡礼MAP",
-"",
-"",
-"",
-""
+"Trace Hearts2Hearts — Sacred-Site Pilgrimage MAP",
+"Trace Hearts2Hearts — 성지순례 MAP",
+"Trace Hearts2Hearts — 聖地巡禮MAP",
+"Trace Hearts2Hearts — 圣地巡礼MAP"
 ],
 "footer.unofficial": [
 "非公式ファンアプリです。SMエンタテインメント・Hearts2Heartsとは一切関係ありません。",
-"",
-"",
-"",
-""
+"This is an unofficial fan app. It has no affiliation whatsoever with SM Entertainment or Hearts2Hearts.",
+"비공식 팬 앱입니다. SM엔터테인먼트 및 Hearts2Hearts와는 일절 관계가 없습니다.",
+"本App為非官方粉絲App，與SM娛樂及Hearts2Hearts毫無任何關係。",
+"本App为非官方粉丝App，与SM娱乐及Hearts2Hearts毫无任何关系。"
 ],
 "footer.accuracy": [
 "掲載情報はファンによる投稿・調査に基づくものであり、正確性を保証するものではありません。",
-"",
-"",
-"",
-""
+"The information shown is based on fan posts and research, and its accuracy is not guaranteed.",
+"게재된 정보는 팬의 게시물과 조사에 기반한 것으로, 정확성을 보장하지 않습니다.",
+"所載資訊基於粉絲的貼文與調查，不保證其正確性。",
+"所载信息基于粉丝的帖子与调查，不保证其准确性。"
 ],
 "footer.liability": [
 "情報の利用・訪問により生じたいかなる損害についても責任を負いかねます。",
-"",
-"",
-"",
-""
+"We accept no responsibility for any damage or loss arising from the use of this information or from visiting any place.",
+"정보의 이용이나 방문으로 인해 발생한 어떠한 손해에 대해서도 책임을 지지 않습니다.",
+"對於因使用本資訊或前往任何地點而產生的任何損害，我們概不負責。",
+"对于因使用本信息或前往任何地点而产生的任何损害，我们概不负责。"
 ],
 "footer.no_reuse": [
 "本アプリのコンテンツ・デザイン・システムの無断転用・商用利用を禁止します。",
-"",
-"",
-"",
-""
+"Unauthorized reproduction or commercial use of this app's content, design, or system is prohibited.",
+"본 앱의 콘텐츠·디자인·시스템의 무단 전재 및 상업적 이용을 금지합니다.",
+"禁止未經授權轉載或商業使用本App的內容、設計與系統。",
+"禁止未经授权转载或商业使用本App的内容、设计与系统。"
 ],
 "footer.manners_title": [
 "🙏 聖地訪問のお願い",
-"",
-"",
-"",
-""
+"🙏 Visiting sacred sites",
+"🙏 성지 방문 시 부탁드립니다",
+"🙏 造訪聖地時的請求",
+"🙏 造访圣地时的请求"
 ],
 "footer.manner1": [
 "周辺住民・通行人への配慮を忘れずに",
-"",
-"",
-"",
-""
+"Please be considerate of local residents and passersby",
+"주변 주민과 행인에 대한 배려를 잊지 마세요",
+"請體諒周邊居民與路人",
+"请体谅周边居民与路人"
 ],
 "footer.manner2": [
 "大声・長時間の滞在は避けましょう",
-"",
-"",
-"",
-""
+"Avoid loud voices and long stays",
+"큰 소리와 장시간 체류는 피해 주세요",
+"請避免大聲喧嘩與長時間停留",
+"请避免大声喧哗与长时间停留"
 ],
 "footer.manner3": [
 "私有地・立入禁止エリアには入らないでください",
-"",
-"",
-"",
-""
+"Do not enter private property or restricted areas",
+"사유지나 출입 금지 구역에는 들어가지 마세요",
+"請勿進入私有地或禁止進入的區域",
+"请勿进入私有地或禁止进入的区域"
 ],
 "footer.manner4": [
 "撮影時は周囲への迷惑にならないよう心がけて",
-"",
-"",
-"",
-""
+"When taking photos, be careful not to disturb others",
+"촬영 시 주변에 폐가 되지 않도록 주의해 주세요",
+"拍照時請注意不要打擾周圍的人",
+"拍照时请注意不要打扰周围的人"
 ],
 "footer.manner5": [
 "ゴミは必ず持ち帰りましょう",
-"",
-"",
-"",
-""
+"Always take your trash home with you",
+"쓰레기는 반드시 가져가 주세요",
+"請務必將垃圾帶走",
+"请务必将垃圾带走"
 ],
 "footer.manner6": [
 "マナーある行動がK-POPファンの印象を守ります",
-"",
-"",
-"",
-""
+"Good manners protect the image of K-POP fans",
+"매너 있는 행동이 K-POP 팬의 인상을 지킵니다",
+"良好的禮儀能守護K-POP粉絲的形象",
+"良好的礼仪能守护K-POP粉丝的形象"
 ],
 "seo.page_title": [
 "{group}の聖地巡礼まとめ（全{n}か所）- {app}",
-"",
-"",
-"",
-""
+"{group} Sacred-Site Pilgrimage Guide ({n} spots) - {app}",
+"{group} 성지순례 정리 (총 {n}곳) - {app}",
+"{group} 聖地巡禮總整理（共 {n} 處）- {app}",
+"{group} 圣地巡礼汇总（共 {n} 处）- {app}"
 ]
 }
