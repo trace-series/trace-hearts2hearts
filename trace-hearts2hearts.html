@@ -2660,6 +2660,64 @@ border-radius: 10px; padding: 9px 16px; min-height: 44px; display: inline-flex; 
   .tp .tp-imgnote a { color: var(--navy); }
   .tp .tp-restored { background: var(--accent-soft); border-radius: 10px; padding: 10px 14px; font-size: 13px; margin-bottom: 12px; line-height: 1.6; }
 </style>
+<script>
+// ── 多言語（2026-12-17 第1弾：Muse翻訳×Claude実装）──
+// 辞書の正本はGoogleスプレッドシート「Trace × Muse 連絡帳」の「多言語辞書」シート。ここはその書き写し。
+// 並び：[日本語, English, 한국어, 繁體中文, 简体中文]。訳が無いときは日本語を出す。
+// データの値（メンバー名・カテゴリ）は日本語のまま。表示だけ訳す。
+const I18N_LANGS = ['ja', 'en', 'ko', 'zh-TW', 'zh-CN'];
+const I18N_LANG_NAMES = { 'ja': '日本語', 'en': 'English', 'ko': '한국어', 'zh-TW': '繁體中文', 'zh-CN': '简体中文' };
+const I18N_LANG_KEY = 'tracehearts2hearts_lang';
+const I18N = {"member.carmen":["カルメン","CARMEN","CARMEN","CARMEN","CARMEN"],"member.jiwoo":["ジウ","JIWOO","JIWOO","JIWOO","JIWOO"],"member.yuha":["ユハ","YUHA","YUHA","YUHA","YUHA"],"member.stella":["ステラ","STELLA","STELLA","STELLA","STELLA"],"member.juun":["ジュウン","JUUN","JUUN","JUUN","JUUN"],"member.ana":["エイナ","A-NA","A-NA","A-NA","A-NA"],"member.ian":["イアン","IAN","IAN","IAN","IAN"],"member.yeon":["イェオン","YE-ON","YE-ON","YE-ON","YE-ON"],"list.title":["Hearts2Heartsの聖地巡礼まとめ","Hearts2Hearts Sacred-Site Pilgrimage Guide","Hearts2Hearts 성지순례 정리","Hearts2Hearts 聖地巡禮總整理","Hearts2Hearts 圣地巡礼汇总"],"list.lead":["メンバーが実際に訪れた場所","Places the members actually visited","멤버들이 실제로 방문한 장소","成員實際造訪過的地方","成员实际去过的地方"],"list.all_sourced":["すべて出典つき","All with sources","모두 출처 있음","全部附出處","全部附出处"],"list.last_updated":["最終更新","Last updated","최종 업데이트","最後更新","最后更新"],"list.new_spots":["新着の聖地","New sacred sites","최신 성지","最新聖地","最新圣地"],"list.new_more":["新着の聖地をもっと見る","See more new sacred sites","최신 성지 더 보기","查看更多最新聖地","查看更多最新圣地"],"list.by_member":["メンバー別","By member","멤버별","依成員","按成员"],"list.by_series":["企画・旅別","By series & trip","시리즈·여행별","依企劃・旅程","按企划·行程"],"list.badge_original":["独自特定","Identified by Trace","Trace 독자 특정","Trace獨家考證","Trace独家考证"],"list.app_pitch":["タップで道案内・回る順番の自動作成・巡礼記録","Tap for directions, auto-route planning, and your pilgrimage record","탭하면 길 안내·순서 자동 생성·순례 기록","輕點即可導航、自動排順序、記錄巡禮","轻点即可导航、自动排顺序、记录巡礼"],"header.post":["＋ 投稿する","+ Post","+ 게시하기","+ 發佈","+ 发布"],"nav.map":["MAP","MAP","MAP","MAP","MAP"],"nav.ranking":["ランキング","Ranking","랭킹","排行榜","排行榜"],"nav.timeline":["タイムライン","Timeline","타임라인","時間軸","时间轴"],"nav.mypage":["My Page","My Page","My Page","My Page","My Page"],"member.all":["全員","All","전체","全部","全部"],"map.back":["🗺️ 地図に戻る","🗺️ Back to map","🗺️ 지도로 돌아가기","🗺️ 返回地圖","🗺️ 返回地图"],"map.loading":["地図を読み込み中…","Loading map…","지도 불러오는 중…","正在載入地圖…","正在加载地图…"],"map.notice":["📢 お知らせ","📢 Notices","📢 공지","📢 公告","📢 公告"],"map.nearest":["📍 最寄りスポット","📍 Nearby spots","📍 가까운 성지","📍 附近聖地","📍 附近圣地"],"map.origin":["📍 起点：","📍 Start:","📍 출발지:","📍 起點：","📍 起点："],"map.origin_clear":["✕ 解除","✕ Clear","✕ 해제","✕ 取消","✕ 取消"],"map.radius":["半径：","Radius:","반지름:","半徑：","半径："],"map.radius_all":["全て","All","전체","全部","全部"],"filter.all":["すべて","All","전체","全部","全部"],"filter.food":["🍜 カフェ・飲食","🍜 Cafés & food","🍜 카페·음식","🍜 咖啡廳・餐飲","🍜 咖啡馆·餐饮"],"filter.photo":["📸 撮影","📸 Photo spots","📸 촬영지","📸 拍照景點","📸 拍照景点"],"filter.live":["🎤 ライブ・イベント","🎤 Live & events","🎤 라이브·이벤트","🎤 演出・活動","🎤 演出·活动"],"filter.sight":["🏯 観光・名所","🏯 Sightseeing","🏯 관광·명소","🏯 觀光・名勝","🏯 观光·名胜"],"filter.shop":["🛍️ ショップ","🛍️ Shops","🛍️ 숍","🛍️ 商店","🛍️ 商店"],"filter.visited":["✅ 訪問済み","✅ Visited","✅ 방문 완료","✅ 已造訪","✅ 已访问"],"filter.unvisited":["⬜ 未訪問","⬜ Not visited","⬜ 미방문","⬜ 未造訪","⬜ 未访问"],"filter.search":["🔍 検索","🔍 Search","🔍 검색","🔍 搜尋","🔍 搜索"],"filter.series":["📺 旅","📺 Trips","📺 여행","📺 旅程","📺 行程"],"filter.area":["🗾 エリア","🗾 Area","🗾 지역","🗾 區域","🗾 区域"],"filter.list":["📋 リスト","📋 List","📋 목록","📋 清單","📋 列表"],"cat.food":["カフェ・飲食店","Cafés & restaurants","카페·음식점","咖啡廳・餐飲店","咖啡馆·餐饮店"],"cat.photo":["撮影スポット","Photo spot","촬영지","拍照景點","拍照景点"],"cat.live":["ライブ・イベント会場","Live / event venue","라이브·이벤트 장소","演出・活動會場","演出·活动场地"],"cat.sight":["観光・名所","Sightseeing","관광·명소","觀光・名勝","观光·名胜"],"cat.shop":["ショップ","Shop","숍","商店","商店"],"search.placeholder":["スポット名・住所・No.で検索","Search by spot name, address, or No.","스폿 이름·주소·No.로 검색","依聖地名稱、地址、編號搜尋","按圣地名称、地址、编号搜索"],"search.none":["見つかりませんでした","No results found","찾을 수 없습니다","找不到結果","未找到结果"],"search.close":["検索を閉じる","Close Search","검색 닫기","關閉搜尋","关闭搜索"],"card.empty_title":["スポットを選択してください","Please select a spot","스폿을 선택해 주세요","請選擇聖地","请选择圣地"],"card.empty_sub":["地図のピンをタップ","Tap a pin on the map","지도의 핀을 탭하세요","點擊地圖上的圖釘","点击地图上的图钉"],"card.close":["カードを閉じる","Close the card","카드 닫기","關閉卡片","关闭卡片"],"card.original_badge":["🔍 Trace独自特定","🔍 Identified by Trace","🔍 Trace 독자 특정","🔍 Trace獨家考證","🔍 Trace独家考证"],"card.original_note":["🔍 Traceが動画や写真から場所を割り出した、独自の聖地です。","🔍 A sacred site Trace identified from videos and photos.","🔍 Trace가 동영상과 사진으로 장소를 알아낸 독자적인 성지입니다.","🔍 這是由Trace從影片與照片中考證出的獨家聖地。","🔍 这是由Trace从视频与照片中考证出的独家圣地。"],"card.original_gap":["元ネタの公開から{time}で特定。","Identified {time} after the original post/video.","원본 공개 후 {time} 만에 특정.","在原始內容公開後{time}內考證完成。","在原始内容发布后{time}内考证完成。"],"card.original_date":["（{date} 特定）","(Identified {date})","({date} 특정)","（{date}考證完成）","（{date}考证完成）"],"unit.min":["{n}分","{n} min","{n}분","{n}分鐘","{n}分钟"],"unit.hour":["{n}時間","{n} hr","{n}시간","{n}小時","{n}小时"],"unit.day":["{n}日","{n} days","{n}일","{n}天","{n}天"],"unit.places":["{n}か所","{n} spots","{n}곳","{n}處","{n}处"],"card.boost":["{n}倍","{n}×","{n}배","{n}倍","{n}倍"],"card.visited_btn":["📸 巡礼した！","📸 I visited!","📸 순례 완료!","📸 巡禮完成！","📸 巡礼完成！"],"card.share_x":["𝕏 シェア","𝕏 Share","𝕏 공유","𝕏 分享","𝕏 分享"],"card.navi":["🗺️ ナビ","🗺️ Directions","🗺️ 길 안내","🗺️ 導航","🗺️ 导航"],"card.set_origin":["📍 起点に設定","📍 Set start","📍 출발지 설정","📍 設為起點","📍 设为起点"],"card.want_off":["☆ 行きたい","☆ Want to go","☆ 가고 싶어요","☆ 想去","☆ 想去"],"card.want_on":["⭐ 行きたい","⭐ Want to go","⭐ 가고 싶어요","⭐ 想去","⭐ 想去"],"card.want_added":["⭐ 行きたいに追加しました（巡礼プランナーで選べます）","⭐ Added to Want to go (choose it in the Pilgrimage Planner)","⭐ 가고 싶은 곳에 추가했습니다 (순례 플래너에서 선택 가능)","⭐ 已加入「想去」（可在巡禮規劃中選擇）","⭐ 已加入“想去”（可在巡礼规划中选择）"],"card.want_removed":["行きたいから外しました","Removed from Want to go","가고 싶은 곳에서 삭제했습니다","已從「想去」移除","已从“想去”移除"],"card.share_image":["🖼️ 巡礼シェア画像を作る（TikTok・インスタ用）","🖼️ Create a pilgrimage share image (for TikTok / Instagram)","🖼️ 순례 공유 이미지 만들기 (TikTok·Instagram용)","🖼️ 製作巡禮分享圖片（TikTok・Instagram用）","🖼️ 制作巡礼分享图片（TikTok·Instagram用）"],"card.distance_loading":["現在地を取得中…","Getting your location…","현재 위치를 가져오는 중…","正在取得目前位置…","正在获取当前位置…"],"card.distance":["現在地から {d}","{d} from you","현재 위치에서 {d}","距離目前位置 {d}","距离当前位置 {d}"],"card.discoverer":["最初の発見者:","First discoverer:","최초 발견자:","首位發現者：","首位发现者："],"card.discoverer_anon":["匿名の発見者","Anonymous Discoverer","익명의 발견자","匿名發現者","匿名发现者"],"card.reports":["{n} 件の巡礼報告","{n} pilgrimage reports","순례 후기 {n}건","{n}則巡禮報告","{n}条巡礼报告"],"trust.official":["🔵 公式確認","🔵 Officially confirmed","🔵 공식 확인","🔵 官方確認","🔵 官方确认"],"trust.certified":["🟢 認定済み","🟢 Certified","🟢 인증 완료","🟢 已認證","🟢 已认证"],"trust.reliable":["🟡 有力情報","🟡 Strong evidence","🟡 유력 정보","🟡 有力證據","🟡 有力证据"],"trust.unconfirmed":["⚪ 未確認","⚪ Unconfirmed","⚪ 미확인","⚪ 未確認","⚪ 未确认"],"trust.flagged":["🔴 要確認","🔴 Needs checking","🔴 확인 필요","🔴 待確認","🔴 待确认"],"trust.score":["スコア: {n}","Score: {n}","점수: {n}","分數：{n}","得分：{n}"],"eval.good_title":["✅ GOOD評価","✅ GOOD ratings","✅ GOOD 평가","✅ GOOD評價","✅ GOOD评价"],"eval.visited":["📸 行って確認","📸 Visited & confirmed","📸 직접 가서 확인","📸 親自到訪確認","📸 亲自到访确认"],"eval.matched":["🎯 構図一致","🎯 Composition matches","🎯 구도 일치","🎯 構圖一致","🎯 构图一致"],"eval.sns":["📱 SNSで確認","📱 Confirmed on SNS","📱 SNS에서 확인","📱 已在SNS確認","📱 已在SNS确认"],"eval.video":["🎬 動画で確認","🎬 Confirmed in video","🎬 동영상에서 확인","🎬 已在影片中確認","🎬 已在视频中确认"],"eval.media":["📰 メディア掲載","📰 Featured in media","📰 미디어 보도","📰 媒體報導","📰 媒体报道"],"eval.source":["🔗 出典あり","🔗 Has source","🔗 출처 있음","🔗 附出處","🔗 附出处"],"eval.bad_title":["⚠️ BAD評価","⚠️ BAD ratings","⚠️ BAD 평가","⚠️ BAD評價","⚠️ BAD评价"],"eval.wrong":["❌ 場所が違う","❌ Wrong place","❌ 장소가 다름","❌ 地點錯誤","❌ 地点错误"],"eval.fix_location":["📍 正しい位置を報告","📍 Report correct location","📍 올바른 위치 제보","📍 回報正確位置","📍 报告正确位置"],"eval.misinfo":["🛡️ 誤情報を報告","🛡️ Report misinformation","🛡️ 허위 정보 신고","🛡️ 檢舉不實資訊","🛡️ 举报虚假信息"],"eval.unclear":["🤔 特定できない","🤔 Cannot identify","🤔 특정 불가","🤔 無法確定","🤔 无法确定"],"eval.closed":["🚫 立入不可","🚫 No entry","🚫 출입 불가","🚫 無法進入","🚫 无法进入"],"eval.outdated":["⚠️ 情報が古い","⚠️ Outdated info","⚠️ 오래된 정보","⚠️ 資訊已過時","⚠️ 信息已过时"],"card.video":["🎬 動画","🎬 Video","🎬 동영상","🎬 影片","🎬 视频"],"card.source_photo":["📷 元ネタ写真","📷 Original photo","📷 원본 사진","📷 原始照片","📷 原始照片"],"card.save_photo":["📥 保存","📥 Save","📥 저장","📥 儲存","📥 保存"],"card.source_link":["🔗 元ネタ（YouTube/X）を見る","🔗 View original (YouTube/X)","🔗 원본 보기 (YouTube/X)","🔗 查看原始內容（YouTube/X）","🔗 查看原始内容（YouTube/X）"],"status.closed":["🚫 閉業・閉校","🚫 Closed","🚫 폐업·폐교","🚫 已停業／已停辦","🚫 已停业／已停办"],"status.ended":["⏰ 開催終了","⏰ Event ended","⏰ 행사 종료","⏰ 活動已結束","⏰ 活动已结束"],"series.title_trip":["📺 この旅・番組で訪れたスポット","📺 Spots from this trip / show","📺 이 여행·방송에서 방문한 스폿","📺 本次旅程／節目造訪的聖地","📺 本次行程／节目造访的圣地"],"series.title_same":["🔗 同じ動画・投稿のスポット","🔗 Spots from the same video / post","🔗 같은 동영상·게시물의 스폿","🔗 同一影片／貼文的聖地","🔗 同一视频／帖子的圣地"],"series.showing":["表示中","Showing","표시 중","顯示中","显示中"],"series.complete":["🏆 コンプリート","🏆 Complete","🏆 완료","🏆 全部完成","🏆 全部完成"],"series.complete_bang":["🏆 コンプリート！","🏆 Complete!","🏆 완료!","🏆 全部完成！","🏆 全部完成！"],"series.progress":["巡礼 {done}/{total}","Pilgrimage {done}/{total}","순례 {done}/{total}","巡禮 {done}/{total}","巡礼 {done}/{total}"],"series.progress_done":["✅ {done}/{total} 巡礼済み","✅ {done}/{total} visited","✅ {done}/{total} 순례 완료","✅ {done}/{total} 已巡禮","✅ {done}/{total} 已巡礼"],"series.show_map":["🗺️ 地図で見る","🗺️ View on map","🗺️ 지도에서 보기","🗺️ 在地圖上查看","🗺️ 在地图上查看"],"series.make_route":["📍 ルートを作る","📍 Plan route","📍 루트 만들기","📍 建立路線","📍 创建路线"],"nearby.title":["📍 近くの聖地","📍 Nearby Sacred Sites","📍 근처의 성지","📍 附近的聖地","📍 附近的圣地"],"nearby.desc":["ここから歩いて回れる距離（{km}km以内）のスポット →","Spots within walking distance ({km} km) →","걸어서 돌아볼 수 있는 거리({km}km 이내)의 스폿 →","步行可達的聖地（{km}公里以內）→","步行可达的圣地（{km}公里以内）→"],"nearby.walk":["🚶 約{n}分","🚶 ~{n} min","🚶 약 {n}분","🚶 約{n}分鐘","🚶 约{n}分钟"],"share.x_bonus":["#TraceHearts2Hearts をつけて投稿すると +{pt}pt もらえます！\n\nXの投稿画面に移動します。投稿してアプリに戻ってきてね。","Post with the hashtag #TraceHearts2Hearts to earn +{pt}pt!\n\nYou'll be taken to the X post screen. Post your message, then come back to the app.","#TraceHearts2Hearts 해시태그를 달고 게시물을 올리면 +{pt}pt를 받을 수 있습니다!\n\nX의 게시물 작성 화면으로 이동합니다. 게시물을 올린 후 앱으로 돌아와 주세요.","發文時加上 #TraceHearts2Hearts 標籤，即可獲得 +{pt}pt！\n\n系統將帶您前往 X 的發文頁面。發文後請返回應用程式喔。","发布时添加标签 #TraceHearts2Hearts，即可获得 +{pt}pt！\n\n您将跳转至X的发布页面。发布后请返回本应用。"],"share.x_confirm":["#TraceHearts2Hearts をつけて投稿しましたか？\n\n投稿していれば「OK」を押してポイントを受け取ってください。","Did you post with the hashtag #TraceHearts2Hearts?\n\nIf you did, please tap \"OK\" to receive your points.","#TraceHearts2Hearts 해시태그를 달고 게시물을 올렸나요?\n\n게시했다면 ‘OK’를 눌러 포인트를 받아가세요.","您是否已標註 #TraceHearts2Hearts 並發布貼文了呢？\n\n若已發布，請點擊「OK」以領取點數。","您是否已添加#TraceHearts2Hearts标签并发布了帖子？\n\n如果已发布，请点击“OK”领取积分。"],"share.x_prefix":["【聖地巡礼】","【Sacred-Site Pilgrimage】","【성지순례】","【聖地巡禮】","【圣地巡礼】"],"lang.title":["🌐 言語 / Language / 언어","🌐 言語 / Language / 언어 / 語言 / 语言","🌐 言語 / Language / 언어 / 語言 / 语言","🌐 言語 / Language / 언어 / 語言 / 语言","🌐 言語 / Language / 언어 / 語言 / 语言"],"lang.setting":["言語設定","Language Settings","언어 설정","語言設定","语言设置"],"lang.coming_soon":["🚧 準備中","🚧 Coming soon","🚧 준비 중","🚧 準備中","🚧 准备中"],"map.sourced_count":["📍 出典つき {n}スポット収録中","📍 {n} sourced spots","📍 출처 있는 성지 {n}곳","📍 收錄{n}處附出處聖地","📍 收录{n}处附出处圣地"],"map.question":["Q 質問","Q Help","Q 질문","Q 說明","Q 说明"],"map.photos":["🖼️ 写真","🖼️ Photos","🖼️ 사진","🖼️ 照片","🖼️ 照片"],"list.sort_activity":["活動日順","By visit date","활동일순","依造訪日期","按造访日期"],"list.sort_no":["No.順","By No.","No.순","依編號","按编号"],"list.sort_new":["登録が新しい順","Newest first","최신 등록순","依最新收錄","按最新收录"],"list.want_only":["行きたいだけ","Want to go only","가고 싶은 곳만","只顯示想去","只显示想去"],"list.original_only":["Trace独自特定だけ","Identified by Trace only","Trace 독자 특정만","只顯示Trace獨家考證","只显示Trace独家考证"],"list.original_explain":["🔍 Trace独自特定 = Traceが動画・写真から自力で特定したスポット（他所に載っていないもの）","🔍 Identified by Trace = spots Trace pinpointed itself from videos and photos (not listed elsewhere)","🔍 Trace 독자 특정 = Trace가 동영상·사진으로 직접 알아낸 성지 (다른 곳에 없는 정보)","🔍 Trace獨家考證 = Trace從影片・照片自行考證出的聖地（其他地方沒有收錄）","🔍 Trace独家考证 = Trace从视频·照片自行考证出的圣地（其他地方没有收录）"],"guide.title":["📍 カテゴリーガイド","📖 Category guide","📖 카테고리 가이드","📖 分類說明","📖 分类说明"],"trips.title":["📺 旅・番組から探す","📺 Browse by trip / show","📺 여행·방송으로 찾기","📺 依旅程／節目尋找","📺 按行程／节目查找"],"trips.desc":["タップでその旅のスポットだけ表示","Tap to show only spots from that trip","탭하면 그 여행의 성지만 표시","點擊只顯示該旅程的聖地","点击只显示该行程的圣地"],"filter.map_toggle":["🗺️ 地図","🗺️ Map","🗺️ 지도","🗺️ 地圖","🗺️ 地图"],"map.nearest_loading":["📍 取得中...","📍 Locating…","📍 위치 확인 중…","📍 定位中…","📍 定位中…"],"map.geo_unavailable":["位置情報が使えません","Location is unavailable","위치 정보를 사용할 수 없습니다","無法使用定位","无法使用定位"],"map.geo_failed":["位置情報の取得に失敗しました","Could not get your location","위치 정보를 가져오지 못했습니다","無法取得您的位置","无法获取您的位置"],"trips.sort_count":["📍 スポットが多い順","📍 Most spots first","📍 스폿 많은 순","📍 依聖地數量多到少","📍 按圣地数量多到少"],"common.date_unknown":["日付不明","Date unknown","날짜 미상","日期不明","日期不明"],"trips.date_note":["※ 日付は出典（投稿・動画の公開日等）に基づく活動日です。実際の活動日を保証するものではありません。日付が分からないものは一番下に並びます。","※ Dates are activity dates based on the source (post/video release date, etc.). They do not guarantee the actual activity date. Items with unknown dates are shown at the bottom.","※ 날짜는 출처(게시물·동영상 공개일 등)를 기준으로 한 활동일입니다. 실제 활동일을 보장하지 않습니다. 날짜를 알 수 없는 항목은 맨 아래에 표시됩니다.","※ 日期為依出處（貼文・影片公開日等）的造訪日期，不保證為實際造訪日期。日期不明者會排在最下方。","※ 日期为依出处（帖子·视频发布日等）的造访日期，不保证为实际造访日期。日期不明者会排在最下方。"],"list.date_note":["・活動日は、写真の出典（投稿・動画の公開日等）に基づいています。実際の活動日を保証するものではありません。日付が分からないものは一番下に並びます。","・Activity dates are based on the photo source (post/video release date, etc.). They do not guarantee the actual activity date. Items with unknown dates are shown at the bottom.","・활동일은 사진 출처(게시물·동영상 공개일 등)를 기준으로 합니다. 실제 활동일을 보장하지 않습니다. 날짜를 알 수 없는 항목은 맨 아래에 표시됩니다.","・造訪日期依照片出處（貼文・影片公開日等）為準，不保證為實際造訪日期。日期不明者會排在最下方。","・造访日期以照片出处（帖子·视频发布日等）为准，不保证为实际造访日期。日期不明者会排在最下方。"],"seo.header":["{group}の聖地巡礼｜{app}","{group} Sacred-Site Pilgrimage｜{app}","{group} 성지순례｜{app}","{group} 聖地巡禮｜{app}","{group} 圣地巡礼｜{app}"],"seo.open_app":["{app}を開く","Open {app}","{app} 열기","開啟 {app}","打开 {app}"],"seo.count_total":["全{n}か所（日本{jp}か所・海外{ab}か所）。","{n} spots in all ({jp} in Japan, {ab} overseas).","전체 {n}곳 (일본 {jp}곳·해외 {ab}곳).","共 {n} 處（日本 {jp} 處・海外 {ab} 處）。","共 {n} 处（日本 {jp} 处·海外 {ab} 处）。"],"seo.orig_heading":["🏅 Traceが独自に特定した聖地（{n}か所）","🏅 Sacred sites identified by Trace ({n})","🏅 Trace가 독자적으로 특정한 성지 ({n}곳)","🏅 Trace獨家考證的聖地（{n}處）","🏅 Trace独家考证的圣地（{n}处）"],"seo.orig_note":["映像や写真の背景から、Traceが独自に場所を割り出しました。元の動画・投稿の公開から特定までの時間つき。","Trace pinpointed these places itself from the backgrounds in videos and photos, with the time from the original post or video to identification.","동영상과 사진의 배경을 보고 Trace가 직접 장소를 알아냈습니다. 원본 동영상·게시물 공개부터 특정까지 걸린 시간도 함께 표시합니다.","Trace從影片與照片的背景中自行考證出這些地點，並附上從原始影片・貼文公開到考證完成所花的時間。","Trace从视频与照片的背景中自行考证出这些地点，并附上从原始视频·帖子发布到考证完成所花的时间。"],"seo.orig_more":["独自に特定した聖地をすべて見る","See all sites identified by Trace","Trace가 독자적으로 특정한 성지 모두 보기","查看全部Trace獨家考證的聖地","查看全部Trace独家考证的圣地"],"seo.navi_btn":["📍 アプリで道案内","📍 Directions in app","📍 앱에서 길 안내","📍 在App中導航","📍 在App中导航"],"seo.took":["⚡ 公開から{time}で特定","⚡ Identified {time} after release","⚡ 공개 후 {time} 만에 특정","⚡ 公開後 {time} 考證完成","⚡ 发布后 {time} 考证完成"],"seo.identified":["特定 {date}","Identified {date}","특정 {date}","考證完成 {date}","考证完成 {date}"],"seo.nav_list":["聖地の一覧","Sacred-site list","성지 목록","聖地一覽","圣地一览"],"seo.footer_about":["{app}は、{group}のメンバーが実際に訪れた場所を、出典つきで集めた聖地巡礼マップです。アプリでは、聖地をタップするとそのまま道案内でき、行きたい聖地を選ぶと回る順番も自動で組めます。巡礼の記録やポイントも貯まります。","{app} is a sacred-site pilgrimage map collecting, with sources, the places {group} members actually visited. In the app, tap a site for directions, or pick the sites you want to visit and it will plan your route automatically. You can also keep your pilgrimage record and earn points.","{app}은 {group} 멤버들이 실제로 방문한 장소를 출처와 함께 모은 성지순례 지도입니다. 앱에서는 성지를 탭하면 바로 길 안내를 받을 수 있고, 가고 싶은 성지를 고르면 도는 순서도 자동으로 짜 줍니다. 순례 기록과 포인트도 쌓을 수 있습니다.","{app} 是附出處整理 {group} 成員實際造訪地點的聖地巡禮地圖。在App中輕點聖地即可導航，選好想去的聖地後還能自動安排造訪順序，也能累積巡禮記錄與點數。","{app} 是附出处整理 {group} 成员实际去过地点的圣地巡礼地图。在App中轻点圣地即可导航，选好想去的圣地后还能自动安排造访顺序，也能累积巡礼记录与点数。"],"region.tokyo":["東京都","Tokyo","도쿄","東京","东京"],"region.osaka":["大阪府","Osaka","오사카","大阪","大阪"],"region.kyoto":["京都府","Kyoto","교토","京都","京都"],"region.okinawa":["沖縄県","Okinawa","오키나와","沖繩","冲绳"],"region.chiba":["千葉県","Chiba","지바","千葉","千叶"],"region.hyogo":["兵庫県","Hyogo","효고","兵庫","兵库"],"region.fukuoka":["福岡県","Fukuoka","후쿠오카","福岡","福冈"],"region.ehime":["愛媛県","Ehime","에히메","愛媛","爱媛"],"region.kanagawa":["神奈川県","Kanagawa","가나가와","神奈川","神奈川"],"region.saitama":["埼玉県","Saitama","사이타마","埼玉","埼玉"],"region.shiga":["滋賀県","Shiga","시가","滋賀","滋贺"],"region.korea":["韓国","South Korea","한국","韓國","韩国"],"region.newyork":["ニューヨーク","New York","뉴욕","紐約","纽约"],"region.overseas_other":["その他の海外","Other overseas","기타 해외","其他海外","其他海外"],"region.guam":["グアム","Guam","괌","關島","关岛"],"region.macau":["マカオ","Macau","마카오","澳門","澳门"],"region.hongkong":["香港","Hong Kong","홍콩","香港","香港"],"region.taiwan":["台湾","Taiwan","대만","台灣","台湾"],"seo.header_sub":["{group}の聖地","{group} Sacred Sites","{group} 성지","{group} 的聖地","{group} 的圣地"],"card.same_source":["同じ出典のスポット","Spots from the same source","같은 출처의 성지","相同出處的聖地","相同出处的圣地"],"aria.faq":["よくある質問・ご意見を開く","Open FAQ / feedback","자주 묻는 질문·의견 열기","開啟常見問題／意見","打开常见问题／意见"],"aria.spot_list":["スポット一覧を開く","Open spot list","성지 목록 열기","開啟聖地一覽","打开圣地一览"],"aria.gallery":["ギャラリーを開く","Open gallery","갤러리 열기","開啟相簿","打开相册"],"aria.search":["スポット検索","Spot search","성지 검색","聖地搜尋","圣地搜索"],"aria.shortcuts":["キーボードショートカット","Keyboard shortcuts","키보드 단축키","鍵盤快捷鍵","键盘快捷键"],"aria.map":["地図","Map","지도","地圖","地图"],"app.title":["Trace Hearts2Hearts — 聖地巡礼MAP","Trace Hearts2Hearts — Sacred-Site Pilgrimage MAP","Trace Hearts2Hearts — 성지순례 MAP","Trace Hearts2Hearts — 聖地巡禮MAP","Trace Hearts2Hearts — 圣地巡礼MAP"],"footer.unofficial":["非公式ファンアプリです。SMエンタテインメント・Hearts2Heartsとは一切関係ありません。","This is an unofficial fan app. It has no affiliation whatsoever with SM Entertainment or Hearts2Hearts.","비공식 팬 앱입니다. SM엔터테인먼트 및 Hearts2Hearts와는 일절 관계가 없습니다.","本App為非官方粉絲App，與SM娛樂及Hearts2Hearts毫無任何關係。","本App为非官方粉丝App，与SM娱乐及Hearts2Hearts毫无任何关系。"],"footer.accuracy":["掲載情報はファンによる投稿・調査に基づくものであり、正確性を保証するものではありません。","The information shown is based on fan posts and research, and its accuracy is not guaranteed.","게재된 정보는 팬의 게시물과 조사에 기반한 것으로, 정확성을 보장하지 않습니다.","所載資訊基於粉絲的貼文與調查，不保證其正確性。","所载信息基于粉丝的帖子与调查，不保证其准确性。"],"footer.liability":["情報の利用・訪問により生じたいかなる損害についても責任を負いかねます。","We accept no responsibility for any damage or loss arising from the use of this information or from visiting any place.","정보의 이용이나 방문으로 인해 발생한 어떠한 손해에 대해서도 책임을 지지 않습니다.","對於因使用本資訊或前往任何地點而產生的任何損害，我們概不負責。","对于因使用本信息或前往任何地点而产生的任何损害，我们概不负责。"],"footer.no_reuse":["本アプリのコンテンツ・デザイン・システムの無断転用・商用利用を禁止します。","Unauthorized reproduction or commercial use of this app's content, design, or system is prohibited.","본 앱의 콘텐츠·디자인·시스템의 무단 전재 및 상업적 이용을 금지합니다.","禁止未經授權轉載或商業使用本App的內容、設計與系統。","禁止未经授权转载或商业使用本App的内容、设计与系统。"],"footer.manners_title":["🙏 聖地訪問のお願い","🙏 Visiting sacred sites","🙏 성지 방문 시 부탁드립니다","🙏 造訪聖地時的請求","🙏 造访圣地时的请求"],"footer.manner1":["周辺住民・通行人への配慮を忘れずに","Please be considerate of local residents and passersby","주변 주민과 행인에 대한 배려를 잊지 마세요","請體諒周邊居民與路人","请体谅周边居民与路人"],"footer.manner2":["大声・長時間の滞在は避けましょう","Avoid loud voices and long stays","큰 소리와 장시간 체류는 피해 주세요","請避免大聲喧嘩與長時間停留","请避免大声喧哗与长时间停留"],"footer.manner3":["私有地・立入禁止エリアには入らないでください","Do not enter private property or restricted areas","사유지나 출입 금지 구역에는 들어가지 마세요","請勿進入私有地或禁止進入的區域","请勿进入私有地或禁止进入的区域"],"footer.manner4":["撮影時は周囲への迷惑にならないよう心がけて","When taking photos, be careful not to disturb others","촬영 시 주변에 폐가 되지 않도록 주의해 주세요","拍照時請注意不要打擾周圍的人","拍照时请注意不要打扰周围的人"],"footer.manner5":["ゴミは必ず持ち帰りましょう","Always take your trash home with you","쓰레기는 반드시 가져가 주세요","請務必將垃圾帶走","请务必将垃圾带走"],"footer.manner6":["マナーある行動がK-POPファンの印象を守ります","Good manners protect the image of K-POP fans","매너 있는 행동이 K-POP 팬의 인상을 지킵니다","良好的禮儀能守護K-POP粉絲的形象","良好的礼仪能守护K-POP粉丝的形象"],"seo.page_title":["{group}の聖地巡礼まとめ（全{n}か所）- {app}","{group} Sacred-Site Pilgrimage Guide ({n} spots) - {app}","{group} 성지순례 정리 (총 {n}곳) - {app}","{group} 聖地巡禮總整理（共 {n} 處）- {app}","{group} 圣地巡礼汇总（共 {n} 处）- {app}"],"settings.notice_title":["⚠️ ご利用にあたって","⚠️ Please read before use","⚠️ 이용 시 주의사항","⚠️ 使用須知","⚠️ 使用须知"]};
+function i18nDetectLang() {
+  try {
+    const q = new URLSearchParams(location.search).get('lang');
+    if (q && I18N_LANGS.includes(q)) { try { localStorage.setItem(I18N_LANG_KEY, q); } catch (e) {} return q; }
+  } catch (e) {}
+  try { const saved = localStorage.getItem(I18N_LANG_KEY); if (saved && I18N_LANGS.includes(saved)) return saved; } catch (e) {}
+  const list = (navigator.languages && navigator.languages.length) ? navigator.languages : [navigator.language || 'ja'];
+  for (const raw of list) {
+    const l = String(raw || '').toLowerCase();
+    if (l.startsWith('ja')) return 'ja';
+    if (l.startsWith('ko')) return 'ko';
+    if (l.startsWith('zh')) return (/hant|tw|hk|mo/.test(l)) ? 'zh-TW' : 'zh-CN';
+    if (l.startsWith('en')) return 'en';
+  }
+  return 'en';
+}
+const APP_LANG = i18nDetectLang();
+const APP_LANG_IDX = Math.max(0, I18N_LANGS.indexOf(APP_LANG));
+try { document.documentElement.lang = APP_LANG; } catch (e) {}
+function t(key, vars) {
+  const row = I18N[key];
+  let str = row ? (row[APP_LANG_IDX] || row[0]) : key;
+  if (vars) Object.keys(vars).forEach(k => { str = str.split('{' + k + '}').join(vars[k]); });
+  return str;
+}
+// メンバー名・カテゴリ（データは日本語）→ 表示名
+const I18N_MEMBER_KEYS = { '全員': 'member.all', 'カルメン': 'member.carmen', 'ジウ': 'member.jiwoo', 'ユハ': 'member.yuha', 'ステラ': 'member.stella', 'ジュウン': 'member.juun', 'エイナ': 'member.ana', 'イアン': 'member.ian', 'イェオン': 'member.yeon' };
+const I18N_CAT_KEYS = { 'カフェ・飲食店': 'cat.food', '撮影スポット': 'cat.photo', 'ライブ・イベント会場': 'cat.live', '観光・名所': 'cat.sight', 'ショップ': 'cat.shop' };
+function memberLabel(name) { const k = I18N_MEMBER_KEYS[name]; return k ? t(k) : name; }
+function catLabel(name) { const k = I18N_CAT_KEYS[name]; return k ? t(k) : name; }
+function applyI18n(root) {
+  if (APP_LANG === 'ja') return;
+  root = root || document;
+  root.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.getAttribute('data-i18n')); });
+  root.querySelectorAll('.i18n-ja-only').forEach(el => { el.style.display = 'none'; });
+  root.querySelectorAll('.i18n-alt').forEach(el => { el.style.display = ''; });
+  root.querySelectorAll('[data-i18n-ph]').forEach(el => { el.setAttribute('placeholder', t(el.getAttribute('data-i18n-ph'))); });
+  root.querySelectorAll('[data-i18n-aria]').forEach(el => { el.setAttribute('aria-label', t(el.getAttribute('data-i18n-aria'))); });
+}
+document.addEventListener('DOMContentLoaded', () => { try { applyI18n(); if (APP_LANG !== 'ja') document.title = t('app.title'); } catch (e) { console.warn('i18n', e); } });
+</script>
+<style>
+  .btn-post { white-space: nowrap; }
+  #lang-modal { z-index: 3000; }
+  .header-right { gap: 8px; }
+  @media (max-width: 400px) { .btn-post { padding: 7px 9px; letter-spacing: 0; } .header-right { gap: 4px; } }
+  .btn-lang { background: rgba(255,255,255,0.18); border: 1.5px solid rgba(255,255,255,0.5); border-radius: 50%; width: 34px; height: 34px; font-size: 14px; line-height: 1; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 0; flex-shrink: 0; }
+  .btn-lang-code { font-size: 9px; font-weight: 800; color: var(--purple-deep, #2a5d8a); letter-spacing: 0.02em; line-height: 1; }
+</style>
 </head>
 <body>
 
@@ -2670,7 +2728,8 @@ border-radius: 10px; padding: 9px 16px; min-height: 44px; display: inline-flex; 
     <div class="logo-text">Trace <span>Hearts2Hearts</span></div>
   </div>
   <div class="header-right">
-    <button class="btn-post" onclick="showView('post')">＋ 投稿する</button>
+    <button class="btn-lang" onclick="openLangModal()" aria-label="Language / 言語">🌐<span class="btn-lang-code" id="btn-lang-code">JA</span></button>
+    <button class="btn-post" onclick="showView('post')" data-i18n="header.post">＋ 投稿する</button>
     <div class="avatar" onclick="showView('profile')">🩵</div>
   </div>
 </header>
@@ -2679,40 +2738,40 @@ border-radius: 10px; padding: 9px 16px; min-height: 44px; display: inline-flex; 
 <div class="member-tabs" id="member-tabs">
   <div class="member-tab-item active" onclick="filterMember(this, 'all')">
     <div class="member-tab-icon">🩵</div>
-    <div class="member-tab-name">全員</div>
+    <div class="member-tab-name" data-i18n="member.all">全員</div>
   </div>
   <div class="member-tab-item" onclick="filterMember(this, 'カルメン')" ondblclick="showOshiRanking('カルメン')">
     <div class="member-tab-icon">🌴</div>
-    <div class="member-tab-name">カルメン</div>
+    <div class="member-tab-name" data-i18n="member.carmen">カルメン</div>
   </div>
   <div class="member-tab-item" onclick="filterMember(this, 'ジウ')" ondblclick="showOshiRanking('ジウ')">
     <div class="member-tab-icon">🍓</div>
-    <div class="member-tab-name">ジウ</div>
+    <div class="member-tab-name" data-i18n="member.jiwoo">ジウ</div>
   </div>
   <div class="member-tab-item" onclick="filterMember(this, 'ユハ')" ondblclick="showOshiRanking('ユハ')">
     <div class="member-tab-icon">🎀</div>
-    <div class="member-tab-name">ユハ</div>
+    <div class="member-tab-name" data-i18n="member.yuha">ユハ</div>
   </div>
   <div class="member-tab-item" onclick="filterMember(this, 'ステラ')" ondblclick="showOshiRanking('ステラ')">
     <div class="member-tab-icon">🧁</div>
-    <div class="member-tab-name">ステラ</div>
+    <div class="member-tab-name" data-i18n="member.stella">ステラ</div>
   </div>
   <div class="member-tab-item" style="visibility:hidden;pointer-events:none;"></div>
   <div class="member-tab-item" onclick="filterMember(this, 'エイナ')" ondblclick="showOshiRanking('エイナ')">
     <div class="member-tab-icon">🌻</div>
-    <div class="member-tab-name">エイナ</div>
+    <div class="member-tab-name" data-i18n="member.ana">エイナ</div>
   </div>
   <div class="member-tab-item" onclick="filterMember(this, 'ジュウン')" ondblclick="showOshiRanking('ジュウン')">
     <div class="member-tab-icon">👾</div>
-    <div class="member-tab-name">ジュウン</div>
+    <div class="member-tab-name" data-i18n="member.juun">ジュウン</div>
   </div>
   <div class="member-tab-item" onclick="filterMember(this, 'イアン')" ondblclick="showOshiRanking('イアン')">
     <div class="member-tab-icon">🫛</div>
-    <div class="member-tab-name">イアン</div>
+    <div class="member-tab-name" data-i18n="member.ian">イアン</div>
   </div>
   <div class="member-tab-item" onclick="filterMember(this, 'イェオン')" ondblclick="showOshiRanking('イェオン')">
     <div class="member-tab-icon">😊</div>
-    <div class="member-tab-name">イェオン</div>
+    <div class="member-tab-name" data-i18n="member.yeon">イェオン</div>
   </div>
 </div>
 <div id="member-tabs-hint" style="display:none;background:#ececec;text-align:center;font-size:11px;color:#4d4d4d;padding:4px 0;">
@@ -2804,11 +2863,11 @@ border-radius: 10px; padding: 9px 16px; min-height: 44px; display: inline-flex; 
 
   <!-- MAP VIEW -->
   <div id="view-map">
-    <button type="button" id="map-back-btn" onclick="toggleListView()" style="display:none;">🗺️ 地図に戻る</button>
+    <button type="button" id="map-back-btn" onclick="toggleListView()" style="display:none;" data-i18n="map.back">🗺️ 地図に戻る</button>
   <!-- お知らせバナー -->
   <div id="notice-banner-wrap" style="display:none;margin:8px 8px 0;border-radius:12px;overflow:hidden;background:#1a6fa8;border:1px solid rgba(94,195,230,0.3);">
     <div id="notice-banner-header" onclick="toggleNoticeBanner()" style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;cursor:pointer;">
-      <span style="font-size:13px;font-weight:700;color:#b3b3b3;">📢 お知らせ <span id="notice-count-badge" style="background:rgba(201,168,239,0.2);color:#b3b3b3;padding:1px 8px;border-radius:20px;font-size:11px;"></span></span>
+      <span style="font-size:13px;font-weight:700;color:#b3b3b3;"><span data-i18n="map.notice">📢 お知らせ</span> <span id="notice-count-badge" style="background:rgba(201,168,239,0.2);color:#b3b3b3;padding:1px 8px;border-radius:20px;font-size:11px;"></span></span>
       <span id="notice-banner-arrow" style="color:#b3b3b3;font-size:12px;">▼</span>
     </div>
     <div id="notice-banner-body" style="display:none;padding:0 14px 12px;">
@@ -2820,12 +2879,12 @@ border-radius: 10px; padding: 9px 16px; min-height: 44px; display: inline-flex; 
 
       <div id="spot-list-container">
         <div id="origin-bar">
-          <span id="origin-bar-name">📍 起点：</span>
-          <button onclick="clearOrigin()">✕ 解除</button>
+          <span id="origin-bar-name" data-i18n="map.origin">📍 起点：</span>
+          <button onclick="clearOrigin()" data-i18n="map.origin_clear">✕ 解除</button>
         </div>
         <div class="radius-btns" id="radius-btns" style="display:none;">
-          <span style="font-size:11px;color:#888;align-self:center;">半径：</span>
-          <button class="radius-btn active" onclick="setRadius(0)" data-r="0">全て</button>
+          <span style="font-size:11px;color:#888;align-self:center;" data-i18n="map.radius">半径：</span>
+          <button class="radius-btn active" onclick="setRadius(0)" data-r="0" data-i18n="map.radius_all">全て</button>
           <button class="radius-btn" onclick="setRadius(1)" data-r="1">1km</button>
           <button class="radius-btn" onclick="setRadius(3)" data-r="3">3km</button>
           <button class="radius-btn" onclick="setRadius(5)" data-r="5">5km</button>
@@ -2835,7 +2894,7 @@ border-radius: 10px; padding: 9px 16px; min-height: 44px; display: inline-flex; 
       <!-- ローディング -->
       <div id="map-loading">
         <div class="map-spinner"></div>
-        <div class="map-loading-text">地図を読み込み中…</div>
+        <div class="map-loading-text" data-i18n="map.loading">地図を読み込み中…</div>
       </div>
 
       <!-- Google Maps本体 -->
@@ -2843,32 +2902,32 @@ border-radius: 10px; padding: 9px 16px; min-height: 44px; display: inline-flex; 
 
       <!-- フィルター -->
       <div class="map-filter">
-        <button id="fbtn-all"   class="filter-btn active" onclick="filterPins(this,'all')">すべて</button>
-        <button id="fbtn-cafe"  class="filter-btn" onclick="filterPins(this,'カフェ・飲食店')">🍜 カフェ・飲食</button>
-        <button id="fbtn-photo" class="filter-btn" onclick="filterPins(this,'撮影スポット')">📸 撮影</button>
-        <button id="fbtn-live"  class="filter-btn" onclick="filterPins(this,'ライブ・イベント会場')">🎤 ライブ・イベント</button>
-        <button id="fbtn-sight" class="filter-btn" onclick="filterPins(this,'観光・名所')">🏯 観光・名所</button>
-        <button id="fbtn-shop"  class="filter-btn" onclick="filterPins(this,'ショップ')">🛍️ ショップ</button>
+        <button id="fbtn-all"   class="filter-btn active" onclick="filterPins(this,'all')" data-i18n="filter.all">すべて</button>
+        <button id="fbtn-cafe"  class="filter-btn" onclick="filterPins(this,'カフェ・飲食店')" data-i18n="filter.food">🍜 カフェ・飲食</button>
+        <button id="fbtn-photo" class="filter-btn" onclick="filterPins(this,'撮影スポット')" data-i18n="filter.photo">📸 撮影</button>
+        <button id="fbtn-live"  class="filter-btn" onclick="filterPins(this,'ライブ・イベント会場')" data-i18n="filter.live">🎤 ライブ・イベント</button>
+        <button id="fbtn-sight" class="filter-btn" onclick="filterPins(this,'観光・名所')" data-i18n="filter.sight">🏯 観光・名所</button>
+        <button id="fbtn-shop"  class="filter-btn" onclick="filterPins(this,'ショップ')" data-i18n="filter.shop">🛍️ ショップ</button>
         <button class="filter-btn help-btn" onclick="openCategoryHelp()">？</button>
       </div>
       <div class="map-filter" style="top:50px; margin-top:0;">
-        <button id="vfbtn-all" class="radius-btn active" onclick="setVisitedFilter('all', this)">すべて</button>
-        <button id="vfbtn-visited" class="radius-btn" onclick="setVisitedFilter('visited', this)">✅ 訪問済み</button>
-        <button id="vfbtn-unvisited" class="radius-btn" onclick="setVisitedFilter('unvisited', this)">⬜ 未訪問</button>
-        <button id="search-toggle-btn" class="radius-btn" onclick="toggleSearch()" aria-label="スポット検索">🔍 検索</button>
-        <button id="series-btn" class="radius-btn" onclick="openSeriesPicker()">📺 旅</button>
-        <button id="area-btn" class="radius-btn" onclick="onAreaButton()">🗾 エリア</button>
-        <button id="list-view-toggle" onclick="toggleListView()">📋 リスト</button>
+        <button id="vfbtn-all" class="radius-btn active" onclick="setVisitedFilter('all', this)" data-i18n="filter.all">すべて</button>
+        <button id="vfbtn-visited" class="radius-btn" onclick="setVisitedFilter('visited', this)" data-i18n="filter.visited">✅ 訪問済み</button>
+        <button id="vfbtn-unvisited" class="radius-btn" onclick="setVisitedFilter('unvisited', this)" data-i18n="filter.unvisited">⬜ 未訪問</button>
+        <button id="search-toggle-btn" class="radius-btn" onclick="toggleSearch()" aria-label="スポット検索" data-i18n-aria="aria.search" data-i18n="filter.search">🔍 検索</button>
+        <button id="series-btn" class="radius-btn" onclick="openSeriesPicker()" data-i18n="filter.series">📺 旅</button>
+        <button id="area-btn" class="radius-btn" onclick="onAreaButton()" data-i18n="filter.area">🗾 エリア</button>
+        <button id="list-view-toggle" onclick="toggleListView()" data-i18n="filter.list">📋 リスト</button>
       </div>
-        <button id="nearest-spot-btn" onclick="goToNearestSpot()" style="position:fixed;bottom:90px;right:16px;z-index:1000;background:linear-gradient(135deg,var(--purple-deep),var(--red));color:#fff;border:none;border-radius:50px;padding:10px 16px;font-size:13px;font-weight:700;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,0.3);display:none;align-items:center;gap:6px;">📍 最寄りスポット</button>
-        <button id="card-fixed-close-btn" onclick="toggleCard()" aria-label="カードを閉じる" style="position:fixed;top:calc(var(--content-top) + 10px);right:14px;z-index:1200;width:36px;height:36px;border-radius:50%;background:rgba(20,20,20,0.75);color:#fff;border:none;font-size:18px;line-height:1;cursor:pointer;display:none;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,0.3);">✕</button>
+        <button id="nearest-spot-btn" onclick="goToNearestSpot()" style="position:fixed;bottom:90px;right:16px;z-index:1000;background:linear-gradient(135deg,var(--purple-deep),var(--red));color:#fff;border:none;border-radius:50px;padding:10px 16px;font-size:13px;font-weight:700;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,0.3);display:none;align-items:center;gap:6px;"><span data-i18n="map.nearest">📍 最寄りスポット</span></button>
+        <button id="card-fixed-close-btn" onclick="toggleCard()" aria-label="カードを閉じる" data-i18n-aria="card.close" style="position:fixed;top:calc(var(--content-top) + 10px);right:14px;z-index:1200;width:36px;height:36px;border-radius:50%;background:rgba(20,20,20,0.75);color:#fff;border:none;font-size:18px;line-height:1;cursor:pointer;display:none;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,0.3);">✕</button>
 
       <!-- スポット検索 -->
       <div id="search-overlay" style="display:none;position:fixed;top:var(--content-top);left:0;right:0;bottom:0;z-index:1100;background:rgba(30,10,40,0.4);">
         <div style="background:#f9f7ff;border-radius:0 0 16px 16px;box-shadow:0 4px 16px rgba(0,0,0,0.15);max-height:80vh;max-height:80dvh;display:flex;flex-direction:column;">
           <div style="display:flex;align-items:center;gap:8px;padding:12px;background:white;border-bottom:1px solid var(--border);">
-            <input id="search-input" type="text" placeholder="スポット名・住所・No.で検索" oninput="renderSearchResults()" style="flex:1;border:1px solid var(--border);border-radius:20px;padding:10px 14px;font-size:14px;outline:none;">
-            <button onclick="toggleSearch()" aria-label="検索を閉じる" style="background:none;border:none;font-size:20px;color:#888;cursor:pointer;padding:4px 8px;">✕</button>
+            <input id="search-input" type="text" placeholder="スポット名・住所・No.で検索" data-i18n-ph="search.placeholder" oninput="renderSearchResults()" style="flex:1;border:1px solid var(--border);border-radius:20px;padding:10px 14px;font-size:14px;outline:none;">
+            <button onclick="toggleSearch()" aria-label="検索を閉じる" data-i18n-aria="search.close" style="background:none;border:none;font-size:20px;color:#888;cursor:pointer;padding:4px 8px;">✕</button>
           </div>
           <div id="search-results" style="overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:8px 12px 16px;"></div>
         </div>
@@ -2881,8 +2940,8 @@ border-radius: 10px; padding: 9px 16px; min-height: 44px; display: inline-flex; 
         <div class="card-preview" onclick="toggleCard()">
           <div class="card-thumb" id="card-thumb">📍</div>
           <div>
-            <div class="card-title" id="card-title">スポットを選択してください</div>
-            <div class="card-sub" id="card-sub">地図のピンをタップ</div>
+            <div class="card-title" id="card-title" data-i18n="card.empty_title">スポットを選択してください</div>
+            <div class="card-sub" id="card-sub" data-i18n="card.empty_sub">地図のピンをタップ</div>
             <div class="card-badges" id="card-badges">
               <span class="badge badge-purple">東京</span>
             </div>
@@ -2893,15 +2952,15 @@ border-radius: 10px; padding: 9px 16px; min-height: 44px; display: inline-flex; 
         <!-- 近くの聖地（出典に関係なく、近い順） -->
         <div id="card-nearby-wrap" style="display:none;margin-top:10px;"></div>
         <div class="card-actions" style="margin-top:14px;">
-          <button class="btn-primary" onclick="reportVisit()">📸 巡礼した！</button>
-          <button class="btn-primary" style="background:linear-gradient(135deg,#1a1a1a,#000);" onclick="shareX()">𝕏 シェア</button>
+          <button class="btn-primary" onclick="reportVisit()" data-i18n="card.visited_btn">📸 巡礼した！</button>
+          <button class="btn-primary" style="background:linear-gradient(135deg,#1a1a1a,#000);" onclick="shareX()" data-i18n="card.share_x">𝕏 シェア</button>
         </div>
         <div class="card-actions" style="margin-top:8px;">
-          <button id="btn-navi" onclick="openNavi()" style="flex:1;background:linear-gradient(135deg,#ededed,#e6e6e6);border:2px solid #bfbfbf;border-radius:12px;padding:9px;font-size:13px;font-weight:700;color:#333333;cursor:pointer;">🗺️ ナビ</button>
-          <button id="btn-set-origin" onclick="setOriginSpot()" style="flex:1;background:linear-gradient(135deg,#ededed,#e6e6e6);border:2px solid #bfbfbf;border-radius:12px;padding:9px;font-size:13px;font-weight:700;color:#333333;cursor:pointer;">📍 起点に設定</button>
-          <button id="btn-want" onclick="wantCardClick()" style="flex:1;background:#fff;border:2px solid #f2b705;border-radius:12px;padding:9px;font-size:13px;font-weight:700;color:#9a6b00;cursor:pointer;">☆ 行きたい</button>
+          <button id="btn-navi" onclick="openNavi()" style="flex:1;background:linear-gradient(135deg,#ededed,#e6e6e6);border:2px solid #bfbfbf;border-radius:12px;padding:9px;font-size:13px;font-weight:700;color:#333333;cursor:pointer;" data-i18n="card.navi">🗺️ ナビ</button>
+          <button id="btn-set-origin" onclick="setOriginSpot()" style="flex:1;background:linear-gradient(135deg,#ededed,#e6e6e6);border:2px solid #bfbfbf;border-radius:12px;padding:9px;font-size:13px;font-weight:700;color:#333333;cursor:pointer;" data-i18n="card.set_origin">📍 起点に設定</button>
+          <button id="btn-want" onclick="wantCardClick()" style="flex:1;background:#fff;border:2px solid #f2b705;border-radius:12px;padding:9px;font-size:13px;font-weight:700;color:#9a6b00;cursor:pointer;" data-i18n="card.want_off">☆ 行きたい</button>
         </div>
-        <button onclick="openShareCard()" style="width:100%;margin-top:8px;background:#fff;border:2px solid var(--purple-mid);border-radius:12px;padding:9px;font-size:13px;font-weight:700;color:var(--purple-deep);cursor:pointer;">🖼️ 巡礼シェア画像を作る（TikTok・インスタ用）</button>
+        <button onclick="openShareCard()" style="width:100%;margin-top:8px;background:#fff;border:2px solid var(--purple-mid);border-radius:12px;padding:9px;font-size:13px;font-weight:700;color:var(--purple-deep);cursor:pointer;" data-i18n="card.share_image">🖼️ 巡礼シェア画像を作る（TikTok・インスタ用）</button>
         <!-- 管理者だけに表示：スポット情報の直接編集 -->
         <div id="admin-edit-row" style="display:none;margin-top:8px;">
           <div style="font-size:11px;font-weight:700;color:#c0392b;margin:0 2px 4px;">🔧 管理者メニュー</div>
@@ -2922,11 +2981,11 @@ border-radius: 10px; padding: 9px 16px; min-height: 44px; display: inline-flex; 
           </div>
           <div class="card-detail-row" id="card-distance-row" style="display:none;">
             <span class="icon">📡</span>
-            <span id="card-distance">現在地を取得中…</span>
+            <span id="card-distance" data-i18n="card.distance_loading">現在地を取得中…</span>
           </div>
           <div class="card-detail-row">
             <span class="icon">👤</span>
-            <span>最初の発見者: <strong style="color:var(--purple-deep)" id="card-discoverer">—</strong> 🥇</span>
+            <span><span data-i18n="card.discoverer">最初の発見者:</span> <strong style="color:var(--purple-deep)" id="card-discoverer">—</strong> 🥇</span>
           </div>
           <div class="card-detail-row">
             <span class="icon">❤️</span>
@@ -2946,57 +3005,57 @@ border-radius: 10px; padding: 9px 16px; min-height: 44px; display: inline-flex; 
 
           <!-- GOOD評価ボタン -->
           <div class="eval-section">
-            <div class="eval-title">✅ GOOD評価</div>
+            <div class="eval-title" data-i18n="eval.good_title">✅ GOOD評価</div>
             <div class="eval-btns">
-              <button class="eval-btn eval-good" onclick="evalSpot('visited')">📸 行って確認</button>
-              <button class="eval-btn eval-good" id="btn-matched" onclick="openMatchedModal()">🎯 構図一致</button>
-              <button class="eval-btn eval-good" onclick="evalSpot('sns')">📱 SNSで確認</button>
-              <button class="eval-btn eval-good" onclick="evalSpot('video')">🎬 動画で確認</button>
-              <button class="eval-btn eval-good" onclick="evalSpot('media')">📰 メディア掲載</button>
-              <button class="eval-btn eval-good" onclick="evalSpot('source')">🔗 出典あり</button>
+              <button class="eval-btn eval-good" onclick="evalSpot('visited')" data-i18n="eval.visited">📸 行って確認</button>
+              <button class="eval-btn eval-good" id="btn-matched" onclick="openMatchedModal()" data-i18n="eval.matched">🎯 構図一致</button>
+              <button class="eval-btn eval-good" onclick="evalSpot('sns')" data-i18n="eval.sns">📱 SNSで確認</button>
+              <button class="eval-btn eval-good" onclick="evalSpot('video')" data-i18n="eval.video">🎬 動画で確認</button>
+              <button class="eval-btn eval-good" onclick="evalSpot('media')" data-i18n="eval.media">📰 メディア掲載</button>
+              <button class="eval-btn eval-good" onclick="evalSpot('source')" data-i18n="eval.source">🔗 出典あり</button>
             </div>
           </div>
 
           <!-- BAD評価ボタン -->
           <div class="eval-section">
-            <div class="eval-title">⚠️ BAD評価</div>
+            <div class="eval-title" data-i18n="eval.bad_title">⚠️ BAD評価</div>
             <div class="eval-btns">
-              <button class="eval-btn eval-bad" onclick="evalSpot('wrong')">❌ 場所が違う</button>
-              <button class="eval-btn eval-bad" onclick="openLocationCorrectionModal()">📍 正しい位置を報告</button>
-              <button class="eval-btn eval-bad" onclick="reportWrongInfo()">🛡️ 誤情報を報告</button>
-              <button class="eval-btn eval-bad" onclick="evalSpot('unclear')">🤔 特定できない</button>
-              <button class="eval-btn eval-bad" onclick="evalSpot('closed')">🚫 立入不可</button>
-              <button class="eval-btn eval-bad" onclick="evalSpot('outdated')">⚠️ 情報が古い</button>
+              <button class="eval-btn eval-bad" onclick="evalSpot('wrong')" data-i18n="eval.wrong">❌ 場所が違う</button>
+              <button class="eval-btn eval-bad" onclick="openLocationCorrectionModal()" data-i18n="eval.fix_location">📍 正しい位置を報告</button>
+              <button class="eval-btn eval-bad" onclick="reportWrongInfo()" data-i18n="eval.misinfo">🛡️ 誤情報を報告</button>
+              <button class="eval-btn eval-bad" onclick="evalSpot('unclear')" data-i18n="eval.unclear">🤔 特定できない</button>
+              <button class="eval-btn eval-bad" onclick="evalSpot('closed')" data-i18n="eval.closed">🚫 立入不可</button>
+              <button class="eval-btn eval-bad" onclick="evalSpot('outdated')" data-i18n="eval.outdated">⚠️ 情報が古い</button>
             </div>
           </div>
 
           <!-- 動画（埋め込み。タップで再生） -->
           <div id="card-video-wrap" style="display:none;margin-top:14px;">
-            <div style="font-size:12px;font-weight:700;color:var(--text-light);margin-bottom:6px;">🎬 動画</div>
+            <div style="font-size:12px;font-weight:700;color:var(--text-light);margin-bottom:6px;" data-i18n="card.video">🎬 動画</div>
             <div id="card-video-list"></div>
           </div>
           <!-- 元ネタ写真（ボタン操作の邪魔にならないよう最下部に配置） -->
           <div id="card-source-photo-wrap" style="display:none;margin-top:14px;">
-            <div style="font-size:12px;font-weight:700;color:var(--text-light);margin-bottom:6px;">📷 元ネタ写真</div>
+            <div style="font-size:12px;font-weight:700;color:var(--text-light);margin-bottom:6px;" data-i18n="card.source_photo">📷 元ネタ写真</div>
             <div style="position:relative;">
               <img id="card-source-photo" src="" style="width:100%;border-radius:12px;display:block;" loading="lazy">
-              <button onclick="saveCardPhoto(document.getElementById('card-source-photo').src)" style="position:absolute;bottom:8px;right:8px;background:rgba(0,0,0,0.55);color:#fff;border:none;border-radius:20px;padding:6px 12px;font-size:12px;display:flex;align-items:center;gap:4px;">📥 保存</button>
+              <button onclick="saveCardPhoto(document.getElementById('card-source-photo').src)" style="position:absolute;bottom:8px;right:8px;background:rgba(0,0,0,0.55);color:#fff;border:none;border-radius:20px;padding:6px 12px;font-size:12px;display:flex;align-items:center;gap:4px;" data-i18n="card.save_photo">📥 保存</button>
             </div>
             <div style="position:relative;margin-top:8px;">
               <img id="card-source-photo-2" src="" style="width:100%;border-radius:12px;display:none;" loading="lazy">
-              <button onclick="saveCardPhoto(document.getElementById('card-source-photo-2').src)" style="position:absolute;bottom:8px;right:8px;background:rgba(0,0,0,0.55);color:#fff;border:none;border-radius:20px;padding:6px 12px;font-size:12px;display:none;" id="save-btn-2">📥 保存</button>
+              <button onclick="saveCardPhoto(document.getElementById('card-source-photo-2').src)" style="position:absolute;bottom:8px;right:8px;background:rgba(0,0,0,0.55);color:#fff;border:none;border-radius:20px;padding:6px 12px;font-size:12px;display:none;" id="save-btn-2" data-i18n="card.save_photo">📥 保存</button>
             </div>
             <div style="position:relative;margin-top:8px;">
               <img id="card-source-photo-3" src="" style="width:100%;border-radius:12px;display:none;" loading="lazy">
-              <button onclick="saveCardPhoto(document.getElementById('card-source-photo-3').src)" style="position:absolute;bottom:8px;right:8px;background:rgba(0,0,0,0.55);color:#fff;border:none;border-radius:20px;padding:6px 12px;font-size:12px;display:none;" id="save-btn-3">📥 保存</button>
+              <button onclick="saveCardPhoto(document.getElementById('card-source-photo-3').src)" style="position:absolute;bottom:8px;right:8px;background:rgba(0,0,0,0.55);color:#fff;border:none;border-radius:20px;padding:6px 12px;font-size:12px;display:none;" id="save-btn-3" data-i18n="card.save_photo">📥 保存</button>
             </div>
             <div style="position:relative;margin-top:8px;">
               <img id="card-source-photo-4" src="" style="width:100%;border-radius:12px;display:none;" loading="lazy">
-              <button onclick="saveCardPhoto(document.getElementById('card-source-photo-4').src)" style="position:absolute;bottom:8px;right:8px;background:rgba(0,0,0,0.55);color:#fff;border:none;border-radius:20px;padding:6px 12px;font-size:12px;display:none;" id="save-btn-4">📥 保存</button>
+              <button onclick="saveCardPhoto(document.getElementById('card-source-photo-4').src)" style="position:absolute;bottom:8px;right:8px;background:rgba(0,0,0,0.55);color:#fff;border:none;border-radius:20px;padding:6px 12px;font-size:12px;display:none;" id="save-btn-4" data-i18n="card.save_photo">📥 保存</button>
             </div>
           </div>
           <div id="card-source-link-wrap" style="display:none;margin-top:10px;">
-            <a id="card-source-link" href="#" target="_blank" rel="noopener" style="display:inline-block;font-size:12px;color:var(--purple-mid);text-decoration:underline;">🔗 元ネタ（YouTube/X）を見る</a>
+            <a id="card-source-link" href="#" target="_blank" rel="noopener" style="display:inline-block;font-size:12px;color:var(--purple-mid);text-decoration:underline;" data-i18n="card.source_link">🔗 元ネタ（YouTube/X）を見る</a>
           </div>
 
         </div>
@@ -3344,7 +3403,7 @@ border-radius: 10px; padding: 9px 16px; min-height: 44px; display: inline-flex; 
       </div>
       <div class="settings-item" onclick="openLangModal()">
         <div class="settings-item-icon">🌐</div>
-        <div class="settings-item-text">言語設定</div>
+        <div class="settings-item-text" data-i18n="lang.setting">言語設定</div>
         <div class="settings-item-lang-current" id="lang-current-display">日本語</div>
         <div class="settings-item-arrow">›</div>
       </div>
@@ -3383,19 +3442,19 @@ border-radius: 10px; padding: 9px 16px; min-height: 44px; display: inline-flex; 
 
     <!-- 設定画面下部 免責表示 -->
     <div style="margin:24px 0 8px;padding:16px;background:#ececec;border-radius:14px;font-size:11px;color:#4a4a4a;line-height:1.8;">
-      <div style="font-weight:700;margin-bottom:8px;">⚠️ ご利用にあたって</div>
-      非公式ファンアプリです。SMエンタテインメント・Hearts2Heartsとは一切関係ありません。<br>
-      掲載情報はファンによる投稿に基づくものであり、正確性を保証するものではありません。情報の利用・訪問により生じた損害について責任を負いかねます。<br>
-      コンテンツ・システムの無断転用・商用利用を禁止します。
+      <div style="font-weight:700;margin-bottom:8px;" data-i18n="settings.notice_title">⚠️ ご利用にあたって</div>
+      <span data-i18n="footer.unofficial">非公式ファンアプリです。SMエンタテインメント・Hearts2Heartsとは一切関係ありません。</span><br>
+      <span class="i18n-ja-only">掲載情報はファンによる投稿に基づくものであり、正確性を保証するものではありません。情報の利用・訪問により生じた損害について責任を負いかねます。</span><span class="i18n-alt" data-i18n="footer.accuracy" style="display:none;"></span> <span class="i18n-alt" data-i18n="footer.liability" style="display:none;"></span><br>
+      <span class="i18n-ja-only">コンテンツ・システムの無断転用・商用利用を禁止します。</span><span class="i18n-alt" data-i18n="footer.no_reuse" style="display:none;"></span>
       <div style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(61,26,94,0.15);">
-        <div style="font-weight:700;margin-bottom:6px;">🙏 聖地訪問のお願い</div>
+        <div style="font-weight:700;margin-bottom:6px;" data-i18n="footer.manners_title">🙏 聖地訪問のお願い</div>
         <div style="line-height:1.8;">
-        • 周辺住民・通行人への配慮を忘れずに<br>
-        • 大声・長時間の滞在は避けましょう<br>
-        • 私有地・立入禁止エリアには入らないでください<br>
-        • 撮影時は周囲への迷惑にならないよう心がけて<br>
-        • ゴミは必ず持ち帰りましょう<br>
-        • マナーある行動がK-POPファンの印象を守ります
+        • <span data-i18n="footer.manner1">周辺住民・通行人への配慮を忘れずに</span><br>
+        • <span data-i18n="footer.manner2">大声・長時間の滞在は避けましょう</span><br>
+        • <span data-i18n="footer.manner3">私有地・立入禁止エリアには入らないでください</span><br>
+        • <span data-i18n="footer.manner4">撮影時は周囲への迷惑にならないよう心がけて</span><br>
+        • <span data-i18n="footer.manner5">ゴミは必ず持ち帰りましょう</span><br>
+        • <span data-i18n="footer.manner6">マナーある行動がK-POPファンの印象を守ります</span>
         </div>
       </div>
     </div>
@@ -4329,25 +4388,25 @@ border-radius: 10px; padding: 9px 16px; min-height: 44px; display: inline-flex; 
   border-top:1px solid rgba(123,79,166,0.2);
 ">
   <div style="margin-bottom:6px;font-weight:700;color:rgba(255,255,255,0.7);letter-spacing:0.05em;">
-    Trace Hearts2Hearts — 聖地巡礼MAP
+    <span data-i18n="app.title">Trace Hearts2Hearts — 聖地巡礼MAP</span>
   </div>
   <div style="margin-bottom:8px;">
-    非公式ファンアプリです。SMエンタテインメント・Hearts2Heartsとは一切関係ありません。<br>
-    掲載情報はファンによる投稿・調査に基づくものであり、正確性を保証するものではありません。<br>
-    情報の利用・訪問により生じたいかなる損害についても責任を負いかねます。
+    <span data-i18n="footer.unofficial">非公式ファンアプリです。SMエンタテインメント・Hearts2Heartsとは一切関係ありません。</span><br>
+    <span data-i18n="footer.accuracy">掲載情報はファンによる投稿・調査に基づくものであり、正確性を保証するものではありません。</span><br>
+    <span data-i18n="footer.liability">情報の利用・訪問により生じたいかなる損害についても責任を負いかねます。</span>
   </div>
   <div style="margin-bottom:8px;">
-    本アプリのコンテンツ・デザイン・システムの無断転用・商用利用を禁止します。
+    <span data-i18n="footer.no_reuse">本アプリのコンテンツ・デザイン・システムの無断転用・商用利用を禁止します。</span>
   </div>
   <div style="margin-bottom:8px;padding:10px 0;border-top:1px solid rgba(255,255,255,0.1);text-align:left;">
-    <div style="font-weight:700;margin-bottom:6px;color:rgba(255,255,255,0.7);">🙏 聖地訪問のお願い</div>
+    <div style="font-weight:700;margin-bottom:6px;color:rgba(255,255,255,0.7);" data-i18n="footer.manners_title">🙏 聖地訪問のお願い</div>
     <div style="line-height:1.9;color:rgba(255,255,255,0.85);">
-      周辺住民・通行人への配慮を忘れずに ·
-      大声・長時間の滞在は避けましょう ·
-      私有地・立入禁止エリアには入らないでください ·
-      撮影時は周囲への迷惑にならないよう心がけて ·
-      ゴミは必ず持ち帰りましょう ·
-      マナーある行動がK-POPファンの印象を守ります
+      <span data-i18n="footer.manner1">周辺住民・通行人への配慮を忘れずに</span> ·
+      <span data-i18n="footer.manner2">大声・長時間の滞在は避けましょう</span> ·
+      <span data-i18n="footer.manner3">私有地・立入禁止エリアには入らないでください</span> ·
+      <span data-i18n="footer.manner4">撮影時は周囲への迷惑にならないよう心がけて</span> ·
+      <span data-i18n="footer.manner5">ゴミは必ず持ち帰りましょう</span> ·
+      <span data-i18n="footer.manner6">マナーある行動がK-POPファンの印象を守ります</span>
     </div>
   </div>
   <div style="opacity:0.4;">© 2026 missing link / Trace Hearts2Hearts · All rights reserved.</div>
@@ -4558,22 +4617,22 @@ border-radius: 10px; padding: 9px 16px; min-height: 44px; display: inline-flex; 
 <div class="bottom-nav">
   <button class="nav-item active" id="nav-map" onclick="showView('map')">
     <div class="nav-icon">🗺️</div>
-    MAP
+    <span data-i18n="nav.map">MAP</span>
   </button>
   <button class="nav-item" id="nav-ranking" onclick="showView('ranking')">
     <div class="nav-icon">🏆</div>
-    ランキング
+    <span data-i18n="nav.ranking">ランキング</span>
   </button>
   <div class="nav-item-post">
     <button class="nav-post-btn" onclick="showView('post')">＋</button>
   </div>
   <button class="nav-item" id="nav-feed" onclick="showView('feed')">
     <div class="nav-icon">🕐</div>
-    タイムライン
+    <span data-i18n="nav.timeline">タイムライン</span>
   </button>
   <button class="nav-item" id="nav-profile" onclick="showView('profile')">
     <div class="nav-icon">👤</div>
-    My Page
+    <span data-i18n="nav.mypage">My Page</span>
   </button>
 </div>
 
@@ -4581,8 +4640,8 @@ border-radius: 10px; padding: 9px 16px; min-height: 44px; display: inline-flex; 
 <div class="modal-overlay" id="lang-modal" onclick="closeLangModal(event)">
   <div class="modal-sheet">
     <div class="modal-handle"></div>
-    <div class="modal-title">🌐 言語 / Language / 언어</div>
-    <div class="lang-option active" onclick="setLang('ja')">
+    <div class="modal-title">🌐 言語 / Language / 언어 / 語言 / 语言</div>
+    <div class="lang-option" data-lang="ja" onclick="setLang('ja')">
       <div class="lang-option-left">
         <div class="lang-flag">🇯🇵</div>
         <div>
@@ -4592,22 +4651,42 @@ border-radius: 10px; padding: 9px 16px; min-height: 44px; display: inline-flex; 
       </div>
       <div class="lang-check">✓</div>
     </div>
-    <div class="lang-option" onclick="showLangComingSoon()">
-      <div class="lang-option-left">
-        <div class="lang-flag">🇰🇷</div>
-        <div>
-          <div class="lang-name">한국어</div>
-          <div class="lang-native" style="color:var(--red);">🚧 準備中</div>
-        </div>
-      </div>
-      <div class="lang-check">✓</div>
-    </div>
-    <div class="lang-option" onclick="showLangComingSoon()">
+    <div class="lang-option" data-lang="en" onclick="setLang('en')">
       <div class="lang-option-left">
         <div class="lang-flag">🌏</div>
         <div>
           <div class="lang-name">English</div>
-          <div class="lang-native" style="color:var(--red);">🚧 Coming soon</div>
+          <div class="lang-native">English</div>
+        </div>
+      </div>
+      <div class="lang-check">✓</div>
+    </div>
+    <div class="lang-option" data-lang="ko" onclick="setLang('ko')">
+      <div class="lang-option-left">
+        <div class="lang-flag">🇰🇷</div>
+        <div>
+          <div class="lang-name">한국어</div>
+          <div class="lang-native">Korean</div>
+        </div>
+      </div>
+      <div class="lang-check">✓</div>
+    </div>
+    <div class="lang-option" data-lang="zh-TW" onclick="setLang('zh-TW')">
+      <div class="lang-option-left">
+        <div class="lang-flag">🇹🇼</div>
+        <div>
+          <div class="lang-name">繁體中文</div>
+          <div class="lang-native">Traditional Chinese</div>
+        </div>
+      </div>
+      <div class="lang-check">✓</div>
+    </div>
+    <div class="lang-option" data-lang="zh-CN" onclick="setLang('zh-CN')">
+      <div class="lang-option-left">
+        <div class="lang-flag">🇨🇳</div>
+        <div>
+          <div class="lang-name">简体中文</div>
+          <div class="lang-native">Simplified Chinese</div>
         </div>
       </div>
       <div class="lang-check">✓</div>
@@ -4619,7 +4698,7 @@ border-radius: 10px; padding: 9px 16px; min-height: 44px; display: inline-flex; 
 <div class="cat-help-modal" id="cat-help-modal" onclick="closeCatHelp(event)">
   <div class="cat-help-sheet">
     <div class="modal-handle"></div>
-    <div class="cat-help-title">📍 カテゴリーガイド</div>
+    <div class="cat-help-title" data-i18n="guide.title">📍 カテゴリーガイド</div>
     <div class="cat-help-item">
       <div class="cat-help-icon">🎵</div>
       <div>
@@ -4773,9 +4852,9 @@ async function saveCardPhoto(url) {
 
 // — 最寄りスポット —
 function goToNearestSpot() {
-  if (!navigator.geolocation) { alert("位置情報が使えません"); return; }
+  if (!navigator.geolocation) { alert(t('map.geo_unavailable')); return; }
   const btn = document.getElementById("nearest-spot-btn");
-  btn.textContent = "📍 取得中...";
+  btn.textContent = t('map.nearest_loading');
   navigator.geolocation.getCurrentPosition(pos => {
     const lat = pos.coords.latitude;
     const lng = pos.coords.longitude;
@@ -4785,14 +4864,14 @@ function goToNearestSpot() {
       const d = Math.sqrt(Math.pow(s.lat - lat, 2) + Math.pow(s.lng - lng, 2));
       if (d < minDist) { minDist = d; nearest = s; }
     });
-    btn.textContent = "📍 最寄りスポット";
+    btn.textContent = t('map.nearest');
     if (nearest) {
       map.setCenter({ lat: nearest.lat, lng: nearest.lng });
       map.setZoom(16);
     }
   }, () => {
-    btn.textContent = "📍 最寄りスポット";
-    alert("位置情報の取得に失敗しました");
+    btn.textContent = t('map.nearest');
+    alert(t('map.geo_failed'));
   });
 }
 
@@ -5615,7 +5694,7 @@ function galleryItemDateLabel(m) {
 }
 
 function galleryDateLabel(ymd) {
-  if (!ymd) return '日付不明';
+  if (!ymd) return t('common.date_unknown');
   const p = ymd.split('-');
   return `${p[0]}.${p[1]}.${p[2]}`;
 }
@@ -6061,7 +6140,7 @@ function renderFeedItem(item) {
       <div style="display:flex;align-items:center;gap:6px;margin-bottom:8px;flex-wrap:wrap;">
         <span style="font-size:10px;background:var(--purple-mid);color:#fff;border-radius:8px;padding:2px 8px;">📍 新スポット追加${item.no != null ? ' No.' + item.no : ''}</span>
         ${videoBadge}
-        ${item.is_trace_original ? `<span style="font-size:10px;background:linear-gradient(135deg,#ffb347,#f57c00);color:#fff;border-radius:8px;padding:2px 8px;font-weight:700;">🔍 Trace独自特定</span>` : ''}
+        ${item.is_trace_original ? `<span style="font-size:10px;background:linear-gradient(135deg,#ffb347,#f57c00);color:#fff;border-radius:8px;padding:2px 8px;font-weight:700;">${escHtml(t('card.original_badge'))}</span>` : ''}
       </div>
       <div style="display:flex;gap:12px;align-items:center;">
         ${item.image_url ? `<img src="${escHtml(item.image_url)}" loading="lazy" style="width:76px;height:76px;object-fit:cover;border-radius:12px;flex-shrink:0;">` : ''}
@@ -6144,12 +6223,12 @@ function applyFilters() {
 
   // ボタン件数を更新
   const btnMap = {
-    'fbtn-all':   { cat: 'all',             label: 'すべて' },
-    'fbtn-cafe':  { cat: 'カフェ・飲食店',   label: '🍜 カフェ・飲食' },
-    'fbtn-photo': { cat: '撮影スポット',      label: '📸 撮影' },
-    'fbtn-live':  { cat: 'ライブ・イベント会場', label: '🎤 ライブ・イベント' },
-    'fbtn-sight': { cat: '観光・名所',        label: '🏯 観光・名所' },
-    'fbtn-shop':  { cat: 'ショップ',          label: '🛍️ ショップ' },
+    'fbtn-all':   { cat: 'all',             label: t('filter.all') },
+    'fbtn-cafe':  { cat: 'カフェ・飲食店',   label: t('filter.food') },
+    'fbtn-photo': { cat: '撮影スポット',      label: t('filter.photo') },
+    'fbtn-live':  { cat: 'ライブ・イベント会場', label: t('filter.live') },
+    'fbtn-sight': { cat: '観光・名所',        label: t('filter.sight') },
+    'fbtn-shop':  { cat: 'ショップ',          label: t('filter.shop') },
   };
   Object.entries(btnMap).forEach(([id, { cat, label }]) => {
     const el = document.getElementById(id);
@@ -6192,12 +6271,12 @@ function updateDistanceDisplay(spot) {
   if (!row || !el) return;
   if (cachedUserLat !== null) {
     const d = haversineKm(cachedUserLat, cachedUserLng, spot.lat, spot.lng);
-    el.textContent = '現在地から ' + formatDistance(d);
+    el.textContent = t('card.distance', { d: formatDistance(d) });
     row.style.display = 'flex';
     return;
   }
   row.style.display = 'flex';
-  el.textContent = '現在地を取得中…';
+  el.textContent = t('card.distance_loading');
   if (!navigator.geolocation) { row.style.display = 'none'; return; }
   navigator.geolocation.getCurrentPosition(
     pos => {
@@ -6205,7 +6284,7 @@ function updateDistanceDisplay(spot) {
       cachedUserLng = pos.coords.longitude;
       if (currentSpot) {
         const d = haversineKm(cachedUserLat, cachedUserLng, currentSpot.lat, currentSpot.lng);
-        el.textContent = '現在地から ' + formatDistance(d);
+        el.textContent = t('card.distance', { d: formatDistance(d) });
       }
     },
     () => { row.style.display = 'none'; },
@@ -6248,9 +6327,9 @@ async function initMap() {
   const galleryCtl = document.createElement('button');
   galleryCtl.type = 'button';
   galleryCtl.title = 'ギャラリー';
-  galleryCtl.setAttribute('aria-label', 'ギャラリーを開く');
+  galleryCtl.setAttribute('aria-label', t('aria.gallery'));
   galleryCtl.style.cssText = 'width:40px;height:48px;margin:0 10px 8px 0;background:#fff;border:none;border-radius:8px;box-shadow:rgba(0,0,0,0.3) 0 1px 4px -1px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0;';
-  galleryCtl.innerHTML = '<span style="font-size:18px;line-height:1;">🖼️</span><span style="font-size:9px;font-weight:700;color:#555;line-height:1;">写真</span>';
+  galleryCtl.innerHTML = '<span style="font-size:18px;line-height:1;">🖼️</span><span style="font-size:9px;font-weight:700;color:#555;line-height:1;">' + escHtml(APP_LANG === 'ja' ? '写真' : t('map.photos').replace(/^\S+\s+/, '')) + '</span>';
   galleryCtl.addEventListener('click', function() { openGalleryFromMap(''); });
   galleryCtl.index = -1; // マイナス値でズームボタンより上に配置
   map.controls[google.maps.ControlPosition.RIGHT_CENTER].push(galleryCtl);
@@ -6260,9 +6339,9 @@ async function initMap() {
   listCtl.type = 'button';
   listCtl.id = 'list-map-ctl';
   listCtl.title = 'スポット一覧';
-  listCtl.setAttribute('aria-label', 'スポット一覧を開く');
+  listCtl.setAttribute('aria-label', t('aria.spot_list'));
   listCtl.style.cssText = 'width:40px;height:48px;margin:0 10px 8px 0;background:#fff;border:none;border-radius:8px;box-shadow:rgba(0,0,0,0.3) 0 1px 4px -1px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0;';
-  listCtl.innerHTML = '<span style="font-size:18px;line-height:1;">📋</span><span style="font-size:9px;font-weight:700;color:#555;line-height:1;">リスト</span>';
+  listCtl.innerHTML = '<span style="font-size:18px;line-height:1;">📋</span><span style="font-size:9px;font-weight:700;color:#555;line-height:1;">' + escHtml(APP_LANG === 'ja' ? 'リスト' : t('filter.list').replace(/^\S+\s+/, '')) + '</span>';
   listCtl.addEventListener('click', function() { if (!listViewOpen) toggleListView(); });
   listCtl.index = -2; // 写真ボタン（-1）より上
   map.controls[google.maps.ControlPosition.RIGHT_CENTER].push(listCtl);
@@ -6271,9 +6350,9 @@ async function initMap() {
   const faqCtl = document.createElement('button');
   faqCtl.type = 'button';
   faqCtl.title = 'よくある質問・ご意見';
-  faqCtl.setAttribute('aria-label', 'よくある質問・ご意見を開く');
+  faqCtl.setAttribute('aria-label', t('aria.faq'));
   faqCtl.style.cssText = 'width:40px;height:48px;margin:0 10px 8px 0;background:#fff;border:none;border-radius:8px;box-shadow:rgba(0,0,0,0.3) 0 1px 4px -1px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0;';
-  faqCtl.innerHTML = '<span style="font-size:19px;line-height:1;font-weight:800;font-family:Georgia,serif;color:var(--purple-deep);">Q</span><span style="font-size:9px;font-weight:700;color:#555;line-height:1;">質問</span>';
+  faqCtl.innerHTML = '<span style="font-size:19px;line-height:1;font-weight:800;font-family:Georgia,serif;color:var(--purple-deep);">Q</span><span style="font-size:9px;font-weight:700;color:#555;line-height:1;">' + escHtml(APP_LANG === 'ja' ? '質問' : t('map.question').replace(/^Q\s+/, '')) + '</span>';
   faqCtl.addEventListener('click', function() { openFaq(); });
   faqCtl.index = -3; // リスト（-2）より上
   map.controls[google.maps.ControlPosition.RIGHT_CENTER].push(faqCtl);
@@ -6354,6 +6433,9 @@ async function initMap() {
 
     markers.push(marker);
   });
+
+  // ピンを置いた直後にカテゴリの件数を付ける（ログインしていない人にも最初から件数を見せる・2026-12-17）
+  try { applyFilters(); } catch (e) {}
 
   // ?spot=No. で開いたらそのスポットへ。TikTokから来た人には案内を出す
   if (!handleSpotDeepLink()) showTikTokWelcome();
@@ -6465,10 +6547,10 @@ function admToggleProvisionalForm() {
 function spotStatusLabel(spot) {
   if (!spot) return '';
   if (spot.is_draft) return '🚧 仮登録中（管理者のみ表示）';
-  if (spot.is_closed) return '🚫 閉業・閉校';
+  if (spot.is_closed) return t('status.closed');
   if (spot.end_date) {
     const today = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
-    if (spot.end_date < today) return '⏰ 開催終了';
+    if (spot.end_date < today) return t('status.ended');
   }
   return '';
 }
@@ -6600,7 +6682,7 @@ function renderCardSeries(spot) {
       <div style="position:relative;width:96px;height:72px;border-radius:10px;overflow:hidden;background:var(--purple-pale);display:flex;align-items:center;justify-content:center;font-size:26px;border:${me ? '3px solid var(--purple-mid)' : '1px solid var(--border)'};box-sizing:border-box;">
         ${img}
         ${(Array.isArray(myVisitedSpots) && myVisitedSpots.includes(s.db_id)) ? '<span style="position:absolute;right:4px;top:4px;background:#fff;border-radius:50%;width:20px;height:20px;display:flex;align-items:center;justify-content:center;font-size:12px;box-shadow:0 1px 3px rgba(0,0,0,.3);">✅</span>' : ''}
-        ${me ? '<span style="position:absolute;left:0;right:0;bottom:0;background:var(--purple-mid);color:#fff;font-size:10px;font-weight:700;text-align:center;padding:2px 0;">表示中</span>' : (s.no != null ? `<span style="position:absolute;left:4px;top:4px;background:rgba(0,0,0,.55);color:#fff;font-size:9px;font-weight:700;border-radius:6px;padding:1px 5px;">No.${s.no}</span>` : '')}
+        ${me ? '<span style="position:absolute;left:0;right:0;bottom:0;background:var(--purple-mid);color:#fff;font-size:10px;font-weight:700;text-align:center;padding:2px 0;">' + escHtml(t('series.showing')) + '</span>' : (s.no != null ? `<span style="position:absolute;left:4px;top:4px;background:rgba(0,0,0,.55);color:#fff;font-size:9px;font-weight:700;border-radius:6px;padding:1px 5px;">No.${s.no}</span>` : '')}
       </div>
       <div style="font-size:11px;line-height:1.35;color:var(--text);margin-top:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;${me ? 'font-weight:700;' : ''}">${escHtml(s.name)}</div>
     </div>`;
@@ -6611,20 +6693,20 @@ function renderCardSeries(spot) {
   wrap.style.display = 'block';
   wrap.innerHTML = `<div style="background:#fff;border:1.5px solid var(--purple-mid);border-radius:16px;overflow:hidden;">
     <div style="background:linear-gradient(135deg,var(--purple-pale),#fff);padding:11px 12px 10px;">
-      <div style="font-size:10px;font-weight:700;letter-spacing:.06em;color:var(--text-light);">${g.isSeries ? '📺 この旅・番組で訪れたスポット' : '🔗 同じ動画・投稿のスポット'}</div>
+      <div style="font-size:10px;font-weight:700;letter-spacing:.06em;color:var(--text-light);">${g.isSeries ? t('series.title_trip') : t('series.title_same')}</div>
       <div style="display:flex;align-items:center;gap:8px;margin-top:3px;">
-        <div style="flex:1;min-width:0;font-size:15px;font-weight:800;color:var(--purple-deep);line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(g.title)}</div>
-        <span style="flex-shrink:0;font-size:11px;font-weight:700;color:var(--purple-deep);background:#fff;border:1px solid var(--purple-mid);border-radius:10px;padding:1px 8px;">${list.length}か所</span>
+        <div style="flex:1;min-width:0;font-size:15px;font-weight:800;color:var(--purple-deep);line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(g.isSeries ? g.title : t('card.same_source'))}</div>
+        <span style="flex-shrink:0;font-size:11px;font-weight:700;color:var(--purple-deep);background:#fff;border:1px solid var(--purple-mid);border-radius:10px;padding:1px 8px;">${t('unit.places', { n: list.length })}</span>
       </div>
       ${g.isSeries ? `<div style="display:flex;align-items:center;gap:8px;margin-top:8px;">
         <div style="flex:1;height:5px;border-radius:3px;background:rgba(0,0,0,.08);overflow:hidden;"><div style="width:${prog.pct}%;height:100%;background:${complete ? '#f2b705' : 'var(--purple-mid)'};border-radius:3px;"></div></div>
-        <span style="flex-shrink:0;font-size:11px;font-weight:700;color:${complete ? '#b8860b' : 'var(--text-mid)'};">${complete ? '🏆 コンプリート' : `巡礼 ${prog.done}/${prog.total}`}</span>
+        <span style="flex-shrink:0;font-size:11px;font-weight:700;color:${complete ? '#b8860b' : 'var(--text-mid)'};">${complete ? t('series.complete') : t('series.progress', { done: prog.done, total: prog.total })}</span>
       </div>` : ''}
     </div>
     <div style="display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;padding:10px 12px 4px;scroll-padding:0 12px;">${tiles}</div>
     ${g.isSeries ? `<div style="display:flex;gap:8px;padding:6px 12px 12px;">
-      ${btn("selectSeries(currentSpot && currentSpot.series, 'card')", '🗺️ 地図で見る', false)}
-      ${btn('addSeriesToRoute(currentSpot && currentSpot.series)', '📍 ルートを作る', true)}
+      ${btn("selectSeries(currentSpot && currentSpot.series, 'card')", t('series.show_map'), false)}
+      ${btn('addSeriesToRoute(currentSpot && currentSpot.series)', t('series.make_route'), true)}
     </div>` : '<div style="height:8px;"></div>'}
   </div>`;
   // 表示中のスポットが見える位置までスクロール
@@ -6643,7 +6725,7 @@ function seriesProgress(list) {
 function seriesProgressHtml(list, dark) {
   const p = seriesProgress(list);
   const complete = p.total > 0 && p.done === p.total;
-  const label = complete ? '🏆 コンプリート！' : `✅ ${p.done}/${p.total} 巡礼済み`;
+  const label = complete ? t('series.complete_bang') : t('series.progress_done', { done: p.done, total: p.total });
   const fg = dark ? '#fff' : 'var(--purple-deep)';
   const track = dark ? 'rgba(255,255,255,.25)' : 'rgba(0,0,0,.08)';
   const bar = complete ? '#f2b705' : (dark ? '#fff' : 'var(--purple-mid)');
@@ -6737,7 +6819,7 @@ async function loadSeriesActivity() {
   } catch(e) {}
 }
 function seriesActivityLabel(ymd) {
-  if (!ymd) return '日付不明';
+  if (!ymd) return t('common.date_unknown');
   const p = ymd.split('-');
   return `${p[0]}.${p[1]}`;
 }
@@ -6766,19 +6848,19 @@ function openSeriesPicker() {
       <div style="flex-shrink:0;width:64px;height:48px;border-radius:8px;overflow:hidden;background:var(--purple-pale);display:flex;align-items:center;justify-content:center;font-size:20px;">${it.photo ? `<img src="${escHtml(it.photo)}" loading="lazy" alt="" style="width:100%;height:100%;object-fit:cover;">` : '📺'}</div>
       <div style="flex:1;min-width:0;">
         <div style="font-size:14px;font-weight:700;color:var(--purple-deep);line-height:1.35;">${escHtml(it.name)}</div>
-        <div style="font-size:11px;color:var(--text-light);margin-top:2px;">${seriesActivityMap ? `<span style="color:var(--text-mid);font-weight:700;margin-right:6px;">📅 ${seriesActivityLabel(it.activity)}</span>` : ''}${escHtml(it.members.join('・'))}</div>
+        <div style="font-size:11px;color:var(--text-light);margin-top:2px;">${seriesActivityMap ? `<span style="color:var(--text-mid);font-weight:700;margin-right:6px;">📅 ${seriesActivityLabel(it.activity)}</span>` : ''}${escHtml(it.members.map(memberLabel).join(APP_LANG === 'ja' ? '・' : ', '))}</div>
         <div style="margin-top:5px;">${seriesProgressHtml(it.list, false)}</div>
       </div>
-      <span style="flex-shrink:0;font-size:12px;font-weight:700;color:#fff;background:var(--purple-mid);border-radius:10px;padding:2px 8px;">${it.list.length}か所</span>
+      <span style="flex-shrink:0;font-size:12px;font-weight:700;color:#fff;background:var(--purple-mid);border-radius:10px;padding:2px 8px;">${t('unit.places', { n: it.list.length })}</span>
     </div>`).join('');
   el.innerHTML = `<div style="background:#fff;width:100%;max-width:520px;max-height:80vh;max-height:80dvh;border-radius:18px 18px 0 0;display:flex;flex-direction:column;">
     <div style="display:flex;align-items:center;padding:14px 16px 6px;">
-      <div style="flex:1;font-size:16px;font-weight:800;color:var(--purple-deep);">📺 旅・番組から探す</div>
+      <div style="flex:1;font-size:16px;font-weight:800;color:var(--purple-deep);">${t('trips.title')}</div>
       <button onclick="closeSeriesPicker()" aria-label="閉じる" style="border:none;background:none;font-size:22px;color:var(--text-light);cursor:pointer;">✕</button>
     </div>
-    <div style="font-size:11px;color:var(--text-mid);padding:0 16px 8px;">選ぶと、その旅（番組）で訪れたスポットだけを地図に表示します。</div>
-    <div style="display:flex;gap:6px;padding:0 16px 8px;flex-wrap:wrap;">${sortBtn('activity', '📅 活動日順')}${sortBtn('new', '🆕 登録が新しい順')}${sortBtn('count', '📍 スポットが多い順')}${activeSeries ? `<button type="button" onclick="clearSeries();closeSeriesPicker()" style="margin-left:auto;border:1.5px solid var(--purple-deep);background:#fff;color:var(--purple-deep);border-radius:14px;padding:4px 10px;font-size:12px;font-weight:700;cursor:pointer;">✕ 解除</button>` : ''}</div>
-    ${seriesPickerSort === 'activity' ? `<div style="font-size:11px;color:var(--text-mid);padding:0 16px 8px;line-height:1.5;">・活動日は、写真の出典（YouTube・Instagram・Xなど）の公開日、または手入力した活動月をもとにした目安で、<b style="color:#d9363e;">実際の活動日を保証するものではありません</b>。日付が分からない旅は一番下に並びます。${seriesActivityMap ? '' : '<br>読み込み中...'}</div>` : ''}
+    <div style="font-size:11px;color:var(--text-mid);padding:0 16px 8px;">${APP_LANG === 'ja' ? '選ぶと、その旅（番組）で訪れたスポットだけを地図に表示します。' : escHtml(t('trips.desc'))}</div>
+    <div style="display:flex;gap:6px;padding:0 16px 8px;flex-wrap:wrap;">${sortBtn('activity', '📅 ' + t('list.sort_activity'))}${sortBtn('new', '🆕 ' + t('list.sort_new'))}${sortBtn('count', t('trips.sort_count'))}${activeSeries ? `<button type="button" onclick="clearSeries();closeSeriesPicker()" style="margin-left:auto;border:1.5px solid var(--purple-deep);background:#fff;color:var(--purple-deep);border-radius:14px;padding:4px 10px;font-size:12px;font-weight:700;cursor:pointer;">✕ 解除</button>` : ''}</div>
+    ${seriesPickerSort === 'activity' ? `<div style="font-size:11px;color:var(--text-mid);padding:0 16px 8px;line-height:1.5;">${APP_LANG !== 'ja' ? escHtml(t('trips.date_note')) : '・活動日は、写真の出典（YouTube・Instagram・Xなど）の公開日、または手入力した活動月をもとにした目安で、<b style="color:#d9363e;">実際の活動日を保証するものではありません</b>。日付が分からない旅は一番下に並びます。'}${seriesActivityMap ? '' : '<br>読み込み中...'}</div>` : ''}
     ${seriesPickerSort === 'new' ? '<div style="font-size:11px;color:var(--text-mid);padding:0 16px 8px;line-height:1.5;">・アプリにスポットを登録した順です。過去の活動も順次追加しているため、<b style="color:#d9363e;">メンバーの活動が新しい順ではありません</b>。</div>' : ''}
     <div style="overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 12px 20px;">${rows || '<div style="padding:24px;text-align:center;color:var(--text-light);font-size:13px;">まだシリーズがありません</div>'}</div>
   </div>`;
@@ -7089,7 +7171,7 @@ function renderCardNearby(spot) {
     return `<div onclick="openSeriesSpot('${escHtml(String(s.db_id))}')" style="flex:0 0 96px;scroll-snap-align:start;cursor:pointer;">
       <div style="position:relative;width:96px;height:72px;border-radius:10px;overflow:hidden;background:var(--purple-pale);display:flex;align-items:center;justify-content:center;font-size:26px;border:1px solid var(--border);box-sizing:border-box;">
         ${img}
-        <span style="position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.6);color:#fff;font-size:10px;font-weight:700;text-align:center;padding:2px 0;">🚶 約${walk}分</span>
+        <span style="position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.6);color:#fff;font-size:10px;font-weight:700;text-align:center;padding:2px 0;">${t('nearby.walk', { n: walk })}</span>
       </div>
       <div style="font-size:11px;line-height:1.35;color:var(--text);margin-top:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">${escHtml(s.name)}</div>
     </div>`;
@@ -7097,10 +7179,10 @@ function renderCardNearby(spot) {
   wrap.style.display = 'block';
   wrap.innerHTML = `<div style="border:1.5px solid var(--border);border-radius:14px;padding:10px 0 10px 12px;background:#fff;">
     <div style="display:flex;align-items:baseline;gap:6px;padding-right:12px;">
-      <span style="font-size:14px;font-weight:800;color:var(--purple-deep);">📍 近くの聖地</span>
-      <span style="flex-shrink:0;margin-left:auto;font-size:12px;font-weight:700;color:var(--purple-deep);background:var(--purple-pale);border-radius:10px;padding:2px 8px;">${list.length}か所</span>
+      <span style="font-size:14px;font-weight:800;color:var(--purple-deep);">${t('nearby.title')}</span>
+      <span style="flex-shrink:0;margin-left:auto;font-size:12px;font-weight:700;color:var(--purple-deep);background:var(--purple-pale);border-radius:10px;padding:2px 8px;">${t('unit.places', { n: list.length })}</span>
     </div>
-    <div style="font-size:11px;color:var(--text-mid);margin:3px 12px 8px 0;">ここから歩いて回れる距離（${NEARBY_RADIUS_KM}km以内）のスポット →</div>
+    <div style="font-size:11px;color:var(--text-mid);margin:3px 12px 8px 0;">${t('nearby.desc', { km: NEARBY_RADIUS_KM })}</div>
     <div style="display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;padding-right:12px;padding-bottom:2px;">${tiles}</div>
   </div>`;
 }
@@ -7150,18 +7232,19 @@ function admOriginalFields(spot) {
 function admOriginalNoteText(identifiedIso, sourceIso) {
   let dTxt = '', gapTxt = '';
   try {
-    if (identifiedIso) { const d = new Date(new Date(identifiedIso).toLocaleString('en-US', { timeZone: 'Asia/Tokyo' })); dTxt = '（' + d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate() + ' ' + d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0') + ' 特定）'; }
+    if (identifiedIso) { const d = new Date(new Date(identifiedIso).toLocaleString('en-US', { timeZone: 'Asia/Tokyo' })); dTxt = t('card.original_date', { date: d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate() + ' ' + d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0') }); }
     if (identifiedIso && sourceIso) {
       const mins = Math.round((new Date(identifiedIso) - new Date(sourceIso)) / 60000);
       if (mins > 0) {
-        if (mins < 60) gapTxt = mins + '分';
-        else if (mins < 48 * 60) gapTxt = Math.floor(mins / 60) + '時間' + (mins % 60 ? (mins % 60) + '分' : '');
-        else gapTxt = Math.floor(mins / 1440) + '日';
-        gapTxt = '元ネタの公開から' + gapTxt + 'で特定。';
+        if (mins < 60) gapTxt = t('unit.min', { n: mins });
+        else if (mins < 48 * 60) gapTxt = t('unit.hour', { n: Math.floor(mins / 60) }) + (mins % 60 ? t('unit.min', { n: mins % 60 }) : '');
+        else gapTxt = t('unit.day', { n: Math.floor(mins / 1440) });
+        gapTxt = t('card.original_gap', { time: gapTxt });
       }
     }
   } catch(e) {}
-  return '🔍 Traceが動画や写真から場所を割り出した、独自の聖地です。' + gapTxt + dTxt;
+  const sp = APP_LANG === 'ja' ? '' : ' ';
+  return t('card.original_note') + (gapTxt ? sp + gapTxt : '') + (dTxt ? sp + dTxt : '');
 }
 function admOriginalValues() {
   const cb = document.getElementById('adm-original');
@@ -7757,7 +7840,7 @@ const ADMIN_LIST_DEFS = [
   { key: 'allmember', label: '👥 メンバー全員', test: s => !s.member || s.member === '全員' },
   { key: 'nosource', label: '🔗 出典なし', test: s => !s.source_url },
   { key: 'hassource', label: '✅ 出典あり', test: s => !!s.source_url },
-  { key: 'flagged', label: '🔴 要確認', test: s => s.trustScore < 0 || !!(adminFlags[s.db_id] && adminFlags[s.db_id].length) },
+  { key: 'flagged', label: t('trust.flagged'), test: s => s.trustScore < 0 || !!(adminFlags[s.db_id] && adminFlags[s.db_id].length) },
   { key: 'memo', label: '📝 メモ', test: s => !!adminMemos[s.db_id] },
   { key: 'provisional', label: '🟡 【仮】', test: s => admIsProvisional(s) },
 ];
@@ -9392,7 +9475,7 @@ function openCard(spot) {
     const oEl = document.createElement('span');
     oEl.className = 'card-no';
     oEl.style.cssText = 'background:linear-gradient(135deg,#ffb347,#f57c00);margin-left:6px;margin-right:0;';
-    oEl.textContent = '🔍 Trace独自特定';
+    oEl.textContent = t('card.original_badge');
     cardTitleEl.appendChild(oEl);
   }
   const boostNow = (typeof getSpotBoost === 'function') ? getSpotBoost(spot) : null;
@@ -9400,7 +9483,7 @@ function openCard(spot) {
     const bEl = document.createElement('span');
     bEl.className = 'card-no';
     bEl.style.cssText = 'background:#c9a227;margin-left:6px;margin-right:0;';
-    bEl.textContent = (boostNow.label || boostNow.emoji) + ' ' + boostNow.multiplier + '倍';
+    bEl.textContent = (boostNow.label || boostNow.emoji) + ' ' + t('card.boost', { n: boostNow.multiplier });
     cardTitleEl.appendChild(bEl);
   }
   document.getElementById('card-sub').innerHTML = linkifyText(spot.sub);
@@ -9463,7 +9546,7 @@ function openCard(spot) {
         refreshAdminEditRow();
   document.getElementById('card-address').textContent = spot.address;
   document.getElementById('card-discoverer').textContent = discovererLabel(spot.discoverer, spot.discoverer_id, spot.name);
-  document.getElementById('card-likes').textContent = spot.likes + ' 件の巡礼報告';
+  document.getElementById('card-likes').textContent = t('card.reports', { n: spot.likes });
 
   // 距離表示
   updateDistanceDisplay(spot);
@@ -9474,13 +9557,13 @@ function openCard(spot) {
   spot.badges.forEach((b, i) => {
     const span = document.createElement('span');
     span.className = 'badge ' + (i === 0 ? 'badge-red' : 'badge-purple');
-    span.textContent = b;
+    span.textContent = catLabel(b);
     badgeEl.appendChild(span);
   });
   getSpotMemberList(spot.member).forEach(function(mName) {
     const memberBadge = document.createElement('span');
     memberBadge.className = 'badge badge-gold';
-    memberBadge.textContent = mName;
+    memberBadge.textContent = memberLabel(mName);
     badgeEl.appendChild(memberBadge);
   });
   const statusLabel = spotStatusLabel(spot);
@@ -10188,7 +10271,7 @@ async function submitNewSpot() {
       if (el && ms.length && el.textContent === '推し') el.textContent = ms[Math.floor(Math.random() * ms.length)] + 'ちゃん';
       const n = sourcedSpotCount();
       const c = document.getElementById('ob-lead-count');
-      if (c && n) { c.textContent = '📍 出典つき ' + n + 'スポット収録中'; c.style.display = 'inline-block'; return; }
+      if (c && n) { c.textContent = t('map.sourced_count', { n: n }); c.style.display = 'inline-block'; return; }
     } catch (e) {}
     if (tries < 20) setTimeout(() => obLeadFill(tries + 1), 1000);
   }
@@ -10379,7 +10462,7 @@ async function submitNewSpot() {
       const badge = document.getElementById('notice-count-badge');
       if (error || !data || data.length === 0) { if (wrap) wrap.style.display = 'none'; return; }
       if (wrap) wrap.style.display = 'block';
-      if (badge) badge.textContent = data.length + '件';
+      if (badge) badge.textContent = (typeof APP_LANG === 'undefined' || APP_LANG === 'ja') ? data.length + '件' : String(data.length);
       if (list) list.innerHTML = data.map(function(n) {
         return '<div style="padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.08)"><div style="font-size:13px;font-weight:700;color:#ececec">' + escapeHtml(n.title) + '</div>' + (n.body ? '<div style="font-size:12px;color:rgba(255,255,255,0.6)">' + escapeHtml(n.body) + '</div>' : '') + '</div>';
       }).join('');
@@ -10513,7 +10596,7 @@ function setOriginSpot() {
   document.getElementById('list-view-toggle').textContent = '🗺️ 地図';
   updateFloatingButtons();
   document.getElementById('origin-bar').style.display = 'flex';
-  document.getElementById('origin-bar-name').textContent = '📍 起点：' + originSpot.name;
+  document.getElementById('origin-bar-name').textContent = t('map.origin') + originSpot.name;
   document.getElementById('radius-btns').style.display = 'flex';
   document.querySelectorAll('.radius-btn').forEach(function(b) {
     b.classList.toggle('active', parseInt(b.dataset.r) === 0);
@@ -10545,11 +10628,11 @@ function toggleListView() {
     renderSpotList();
     container.style.display = 'block';
     setMapTouchActionForList(true);
-    btn.textContent = '🗺️ 地図';
+    btn.textContent = t('filter.map_toggle');
   } else {
     container.style.display = 'none';
     setMapTouchActionForList(false);
-    btn.textContent = '📋 リスト';
+    btn.textContent = t('filter.list');
   }
   updateFloatingButtons();
 }
@@ -10716,7 +10799,7 @@ function renderSpotList() {
       + '<div class="spot-list-name">' + (s.no != null ? '<span class="spot-list-no">No.' + s.no + '</span>' : '') + (spotStatusLabel(s) ? '<span style="font-size:11px;color:' + (s.is_draft ? '#d9822b' : '#777') + ';">［' + (s.is_draft ? '仮登録' : s.is_closed ? '閉業' : '終了') + '］</span>' : '') + escHtml(s.name) + '</div>'
       + '<div class="spot-list-addr">' + escHtml(s.address || '') + '</div>'
       + (!originSpot && spotListSort === 'activity' && seriesActivityMap ? '<div class="spot-list-date">📅 ' + seriesActivityLabel(seriesActivityMap[s.db_id] || null) + '</div>' : '')
-      + '<div class="spot-list-want">' + wantChipHtml(s.db_id) + (s.is_trace_original ? '<span class="orig-chip" title="Traceが元の投稿・動画から独自に場所を割り出したスポット">🔍 Trace独自特定</span>' : '') + '</div>'
+      + '<div class="spot-list-want">' + wantChipHtml(s.db_id) + (s.is_trace_original ? '<span class="orig-chip" title="Traceが元の投稿・動画から独自に場所を割り出したスポット">' + escHtml(t('card.original_badge')) + '</span>' : '') + '</div>'
       + '</div>' + distHtml;
     div.onclick = (function(spot) { return function() { selectSpotFromList(spot.db_id); }; })(s);
     frag.appendChild(div);
@@ -10739,7 +10822,7 @@ function renderListSortBar() {
   var btn = function(k, label) { return '<button type="button" class="' + (spotListSort === k ? 'active' : '') + '" onclick="setSpotListSort(\'' + k + '\')">' + label + '</button>'; };
   var note = '';
   if (spotListSort === 'activity') {
-    note = '・活動日は、写真の出典（YouTube・Instagram・Xなど）の公開日、または手入力した活動月をもとにした目安で、<b style="color:#d9363e;">実際の活動日を保証するものではありません</b>。日付が分からないスポットは一番下に並びます。' + (seriesActivityMap ? '' : '<br>読み込み中...');
+    note = (APP_LANG !== 'ja' ? escHtml(t('list.date_note')) : '・活動日は、写真の出典（YouTube・Instagram・Xなど）の公開日、または手入力した活動月をもとにした目安で、<b style="color:#d9363e;">実際の活動日を保証するものではありません</b>。日付が分からないスポットは一番下に並びます。') + (seriesActivityMap ? '' : '<br>読み込み中...');
   } else if (spotListSort === 'new') {
     note = '・アプリにスポットを登録した順です。過去の活動も順次追加しているため、<b style="color:#d9363e;">メンバーの活動が新しい順ではありません</b>。';
   } else {
@@ -10749,7 +10832,7 @@ function renderListSortBar() {
   }
   var wn = SPOTS.filter(function(x) { return !x.is_draft && isWanted(x.db_id); }).length;
   var on = SPOTS.filter(function(x) { return !x.is_draft && x.is_trace_original; }).length;
-  bar.innerHTML = '<div class="ls-row">' + btn('activity', '📅 活動日順') + btn('no', spotListSort === 'no' ? (spotListNoDesc ? '🔢 No.順 ↓' : '🔢 No.順 ↑') : '🔢 No.順') + btn('new', '🆕 登録が新しい順') + '<button type="button" class="ls-want' + (listWantOnly ? ' active' : '') + '" onclick="listWantOnly=!listWantOnly;renderSpotList()">⭐ 行きたいだけ' + (wn ? '（' + wn + '）' : '') + '</button>' + '<button type="button" class="ls-orig' + (listOrigOnly ? ' active' : '') + '" onclick="listOrigOnly=!listOrigOnly;renderSpotList()">🔍 Trace独自特定だけ' + (on ? '（' + on + '）' : '') + '</button></div><div class="ls-note">' + (listOrigOnly ? '・<b style="color:#c25e00;">🔍 Trace独自特定</b>＝Traceが元の投稿・動画から独自に場所を割り出したスポットだけを表示中。<br>' : '') + note + '</div>';
+  bar.innerHTML = '<div class="ls-row">' + btn('activity', '📅 ' + t('list.sort_activity')) + btn('no', '🔢 ' + t('list.sort_no') + (spotListSort === 'no' ? (spotListNoDesc ? ' ↓' : ' ↑') : '')) + btn('new', '🆕 ' + t('list.sort_new')) + '<button type="button" class="ls-want' + (listWantOnly ? ' active' : '') + '" onclick="listWantOnly=!listWantOnly;renderSpotList()">⭐ ' + t('list.want_only') + (wn ? (APP_LANG === 'ja' ? '（' + wn + '）' : ' (' + wn + ')') : '') + '</button>' + '<button type="button" class="ls-orig' + (listOrigOnly ? ' active' : '') + '" onclick="listOrigOnly=!listOrigOnly;renderSpotList()">🔍 ' + t('list.original_only') + (on ? (APP_LANG === 'ja' ? '（' + on + '）' : ' (' + on + ')') : '') + '</button></div><div class="ls-note">' + (listOrigOnly ? (APP_LANG === 'ja' ? '・<b style="color:#c25e00;">🔍 Trace独自特定</b>＝Traceが元の投稿・動画から独自に場所を割り出したスポットだけを表示中。<br>' : '・' + escHtml(t('list.original_explain')) + '<br>') : '') + note + '</div>';
   return bar;
 }
 function selectSpotFromList(dbId) {
@@ -10759,7 +10842,7 @@ function selectSpotFromList(dbId) {
   listViewOpen = false;
   document.getElementById('spot-list-container').style.display = 'none';
   setMapTouchActionForList(false);
-  document.getElementById('list-view-toggle').textContent = '📋 リスト';
+  document.getElementById('list-view-toggle').textContent = t('filter.list');
   if (map) map.panTo({ lat: spot.lat, lng: spot.lng });
   openCard(spot);
 }
@@ -10777,6 +10860,18 @@ function toggleSearch() {
     setTimeout(function() { document.getElementById('search-input').focus(); }, 50);
   }
 }
+// 検索用：メンバー欄を日本語名・英語名・ハングル名のどれでも当たるようにする
+function memberSearchText(memberStr) {
+  const names = getSpotMemberList(memberStr);
+  const parts = [String(memberStr)];
+  names.forEach(n => {
+    parts.push(memberLabel(n));
+    const m = GROUP_CONFIG.members.find(x => x.name === n);
+    if (m) { parts.push(m.nameEn || ''); (m.tags || []).forEach(tg => parts.push(String(tg).replace(/^#/, ''))); }
+  });
+  if (names.includes('全員')) GROUP_CONFIG.members.forEach(m => parts.push(m.name, m.nameEn || ''));
+  return parts.join(' ').toLowerCase();
+}
 function renderSearchResults() {
   var q = document.getElementById('search-input').value.trim().toLowerCase();
   var container = document.getElementById('search-results');
@@ -10785,7 +10880,7 @@ function renderSearchResults() {
     return (s.name && s.name.toLowerCase().includes(q))
       || (s.address && s.address.toLowerCase().includes(q))
       || (s.sub && s.sub.toLowerCase().includes(q))
-      || (s.member && s.member.toLowerCase().includes(q))
+      || (s.member && memberSearchText(s.member).includes(q))
       || (s.no != null && String(s.no) === q);
   }).sort(function(a, b) {
     var aExact = (a.no != null && String(a.no) === q) ? 0 : 1;
@@ -10793,7 +10888,7 @@ function renderSearchResults() {
     return aExact - bExact;
   }).slice(0, 30);
   if (matches.length === 0) {
-    container.innerHTML = '<div style="padding:20px;text-align:center;color:#999;font-size:13px;">見つかりませんでした</div>';
+    container.innerHTML = '<div style="padding:20px;text-align:center;color:#999;font-size:13px;">' + escHtml(t('search.none')) + '</div>';
     return;
   }
   var frag = document.createDocumentFragment();
@@ -10803,7 +10898,7 @@ function renderSearchResults() {
     div.innerHTML =
       '<div style="font-weight:700;font-size:14px;color:var(--purple-deep);">' + escHtml(s.name) + '</div>' +
       '<div style="font-size:12px;color:#888;margin-top:2px;">' + escHtml(s.address || '') + '</div>' +
-      (s.member ? '<div style="font-size:11px;color:var(--purple-mid);margin-top:2px;">👤 ' + escHtml(s.member) + '</div>' : '');
+      (s.member ? '<div style="font-size:11px;color:var(--purple-mid);margin-top:2px;">👤 ' + escHtml(getSpotMemberList(s.member).map(memberLabel).join(', ')) + '</div>' : '');
     div.onclick = (function(spot) { return function() { selectSearchResult(spot.db_id); }; })(s);
     frag.appendChild(div);
   });
@@ -10977,14 +11072,14 @@ function shareX() {
   const spotName = currentSpot.name;
 
   if (!hasXShareBonusReceived(spotName)) {
-    alert(`#TraceHearts2Hearts をつけて投稿すると +${X_SHARE_BONUS_PT}pt もらえます！\n\nXの投稿画面に移動します。投稿してアプリに戻ってきてね。`);
+    alert(t('share.x_bonus', { pt: X_SHARE_BONUS_PT }));
   }
 
   const tags = GROUP_CONFIG.hashtags.join(' ');
   const spotMemberNames = getSpotMemberList(currentSpot.member);
   const memberTagList = GROUP_CONFIG.members.filter(m => spotMemberNames.includes(m.name)).map(m => m.tags.join(' '));
   const memberTags = memberTagList.length ? memberTagList.join(' ') + ' ' : '';
-  const text = encodeURIComponent(`【聖地巡礼】${currentSpot.name}\n${currentSpot.sub}\n${spotShareUrl(currentSpot, 'x')}\n\n${memberTags}${tags}`);
+  const text = encodeURIComponent(`${t('share.x_prefix')}${currentSpot.name}\n${currentSpot.sub}\n${spotShareUrl(currentSpot, 'x')}\n\n${memberTags}${tags}`);
   window.open(`https://twitter.com/intent/tweet?text=${text}`, '_blank');
 
   // Xの投稿画面から戻ってきたタイミングで「投稿しましたか？」と確認（自動付与ではなく自己申告制）
@@ -10996,7 +11091,7 @@ function shareX() {
     window.removeEventListener('focus', onReturn);
     if (hasXShareBonusReceived(spotName)) return;
     setTimeout(() => {
-      const posted = confirm(`#TraceHearts2Hearts をつけて投稿しましたか？\n\n投稿していれば「OK」を押してポイントを受け取ってください。`);
+      const posted = confirm(t('share.x_confirm'));
       if (posted && !hasXShareBonusReceived(spotName)) {
         recordXShareBonus(spotName);
         addPendingPoint(spotName, '𝕏 #TraceHearts2Heartsシェア', X_SHARE_BONUS_PT, true, 'xshare', X_SHARE_BONUS_PT, 1);
@@ -11438,7 +11533,21 @@ function closeLangModal(e) {
 
 function setLang(lang) {
   document.getElementById('lang-modal').classList.remove('open');
+  if (!I18N_LANGS.includes(lang) || lang === APP_LANG) return;
+  try { localStorage.setItem(I18N_LANG_KEY, lang); } catch (e) {}
+  try { if (typeof gtag === 'function') gtag('event', 'lang_change', { app_name: GROUP_CONFIG.slug, lang: lang }); } catch (e) {}
+  // 表示中の画面をまとめて切り替えるため、URLの ?lang= を外して読み込み直す（スポットの ?spot= などは残す）
+  // URLが今と同じ（末尾が # など）だと replace では読み込み直さないブラウザがあるので、その時は reload する
+  try { const u = new URL(location.href); u.searchParams.delete('lang'); u.hash = ''; const next = u.toString(); if (next === location.href || next + '#' === location.href) location.reload(); else location.replace(next); } catch (e) { location.reload(); }
 }
+function refreshLangUI() {
+  document.querySelectorAll('#lang-modal .lang-option').forEach(el => el.classList.toggle('active', el.getAttribute('data-lang') === APP_LANG));
+  const code = document.getElementById('btn-lang-code');
+  if (code) code.textContent = ({ 'ja': 'JA', 'en': 'EN', 'ko': 'KO', 'zh-TW': '繁', 'zh-CN': '简' })[APP_LANG] || 'JA';
+  const cur = document.getElementById('lang-current-display');
+  if (cur) cur.textContent = I18N_LANG_NAMES[APP_LANG] || '日本語';
+}
+document.addEventListener('DOMContentLoaded', refreshLangUI);
 
 function showLangComingSoon() {
   alert('🚧 この言語は現在準備中です。\nComing soon / 준비 중');
@@ -11446,10 +11555,10 @@ function showLangComingSoon() {
 
   // ── 信頼度システム ──
   const TRUST_LEVELS = {
-    official:    { label: '🔵 公式確認',  cls: 'official',   minScore: 20 },
-    certified:   { label: '🟢 認定済み',  cls: 'certified',  minScore: 10 },
-    reliable:    { label: '🟡 有力情報',  cls: 'reliable',   minScore: 4  },
-    unconfirmed: { label: '⚪ 未確認',    cls: 'unconfirmed',minScore: 0  },
+    official:    { label: t('trust.official'),  cls: 'official',   minScore: 20 },
+    certified:   { label: t('trust.certified'),  cls: 'certified',  minScore: 10 },
+    reliable:    { label: t('trust.reliable'),  cls: 'reliable',   minScore: 4  },
+    unconfirmed: { label: t('trust.unconfirmed'),    cls: 'unconfirmed',minScore: 0  },
     flagged:     { label: '🔴 要確認',    cls: 'flagged',    minScore: -999 },
   };
 
@@ -11467,7 +11576,7 @@ function showLangComingSoon() {
     badge.textContent = level.label;
     badge.className = 'trust-badge ' + level.cls;
     document.getElementById('card-trust-score').textContent =
-      `✅ ${spot.goodCount}  ❌ ${spot.badCount}  スコア: ${spot.trustScore}`;
+      `✅ ${spot.goodCount}  ❌ ${spot.badCount}  ${t('trust.score', { n: spot.trustScore })}`;
     const pct = Math.min(100, Math.max(0, (spot.trustScore / 30) * 100));
     document.getElementById('card-trust-bar').style.width = pct + '%';
 
@@ -14113,7 +14222,7 @@ async function toggleWant(id, ev) {
   wantSaveLocal();
   wantRefreshUI();
   try { if (typeof gtag === 'function') gtag('event', on ? 'want_add' : 'want_remove', { app_name: GROUP_CONFIG.slug }); } catch (e) {}
-  try { showEvalToast(on ? '⭐ 行きたいに追加しました（巡礼プランナーで選べます）' : '行きたいから外しました'); } catch (e) {}
+  try { showEvalToast(on ? t('card.want_added') : t('card.want_removed')); } catch (e) {}
   if (wantUserId) {
     try {
       const client = getSupabaseClient();
@@ -14129,23 +14238,23 @@ function spotIdByName(name) {
 function wantChipHtml(id) {
   if (!id) return '';
   const on = isWanted(id);
-  return `<button type="button" class="want-chip${on ? ' on' : ''}" data-want-id="${escHtml(String(id))}" onclick="toggleWant('${escHtml(String(id))}', event)">${on ? '⭐ 行きたい' : '☆ 行きたい'}</button>`;
+  return `<button type="button" class="want-chip${on ? ' on' : ''}" data-want-id="${escHtml(String(id))}" onclick="toggleWant('${escHtml(String(id))}', event)">${on ? t('card.want_on') : t('card.want_off')}</button>`;
 }
 // 画面にある行きたいボタンの見た目をまとめて更新
 function wantRefreshUI() {
   document.querySelectorAll('[data-want-id]').forEach(el => {
     const on = isWanted(el.getAttribute('data-want-id'));
     el.classList.toggle('on', on);
-    el.textContent = on ? '⭐ 行きたい' : '☆ 行きたい';
+    el.textContent = on ? t('card.want_on') : t('card.want_off');
   });
   const cb = document.getElementById('btn-want');
   if (cb) {
     const on = !!(currentSpot && isWanted(currentSpot.db_id));
     cb.classList.toggle('on', on);
-    cb.textContent = on ? '⭐ 行きたい' : '☆ 行きたい';
+    cb.textContent = on ? t('card.want_on') : t('card.want_off');
   }
   try { if (typeof TP !== 'undefined' && TP.inited) { tpRenderAreas(); tpRenderSpots(); } } catch (e) {}
-  try { const b = document.querySelector('#list-sort-bar .ls-want'); if (b) { const n = SPOTS.filter(x => !x.is_draft && isWanted(x.db_id)).length; b.textContent = '⭐ 行きたいだけ' + (n ? '（' + n + '）' : ''); if (listWantOnly) renderSpotList(); } } catch (e) {}
+  try { const b = document.querySelector('#list-sort-bar .ls-want'); if (b) { const n = SPOTS.filter(x => !x.is_draft && isWanted(x.db_id)).length; b.textContent = '⭐ ' + t('list.want_only') + (n ? (APP_LANG === 'ja' ? '（' + n + '）' : ' (' + n + ')') : ''); if (listWantOnly) renderSpotList(); } } catch (e) {}
 }
 function wantCardClick() { if (currentSpot) toggleWant(currentSpot.db_id); }
 
@@ -14224,7 +14333,7 @@ function compSchedule() {
     if (ob && ob.style.display !== 'none' && getComputedStyle(ob).display !== 'none') { try { sessionStorage.removeItem('trace_count_pill_shown'); } catch (e) {} setTimeout(() => show(tries), 1500); return; }
     const el = document.createElement('div');
     el.id = 'count-pill';
-    el.textContent = '📍 出典つき ' + n + 'スポット収録中';
+    el.textContent = t('map.sourced_count', { n: n });
     el.style.cssText = 'position:fixed;left:50%;top:calc(var(--content-top, 120px) + 104px);transform:translateX(-50%);z-index:120;background:rgba(255,255,255,.95);color:var(--purple-deep);font-size:12px;font-weight:800;padding:7px 14px;border-radius:999px;box-shadow:0 2px 10px rgba(0,0,0,.15);pointer-events:none;transition:opacity .6s ease;white-space:nowrap;';
     document.body.appendChild(el);
     const watch = setInterval(() => { try { if (typeof uxCurView !== 'undefined' && uxCurView !== 'map') el.style.opacity = '0'; } catch (e) {} }, 300);
@@ -15104,8 +15213,8 @@ async function loadHiddenDiscoverers() {
 }
 let hiddenDiscSpotNames = new Set();
 function discovererLabel(name, id, spotName) {
-  if (id && hiddenDiscoverers.has(String(id))) return '匿名の発見者';
-  if (spotName && hiddenDiscSpotNames.has(spotName)) return '匿名の発見者';
+  if (id && hiddenDiscoverers.has(String(id))) return t('card.discoverer_anon');
+  if (spotName && hiddenDiscSpotNames.has(spotName)) return t('card.discoverer_anon');
   return name;
 }
 window.addEventListener('load', () => { setTimeout(loadHiddenDiscoverers, 500); });
@@ -15524,8 +15633,13 @@ function tpRefreshResult() {
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 
 <!-- Google Maps API 読み込み -->
-<script async defer
-  src="https://maps.googleapis.com/maps/api/js?key=AIzaSyCEKakeNjAzKN6msNTsrUb2J6TMiXaInm0&callback=initMap&language=ja">
+<script>
+(function () {
+  var s = document.createElement('script');
+  s.async = true; s.defer = true;
+  s.src = 'https://maps.googleapis.com/maps/api/js?key=AIzaSyCEKakeNjAzKN6msNTsrUb2J6TMiXaInm0&callback=initMap&language=' + encodeURIComponent(typeof APP_LANG === 'string' ? APP_LANG : 'ja');
+  document.body.appendChild(s);
+})();
 </script>
 
 <!-- 推し設定モーダル -->

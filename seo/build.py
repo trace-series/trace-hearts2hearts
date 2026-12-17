@@ -34,7 +34,7 @@ CONFIG = {
     "ga_id": "G-0X2WGS4SNE",
     # 多言語の一覧ページを本番に出すか。False の間は index.html は日本語だけで、
     # 確認用の index-i18n-test.html（検索に出ない）だけに言語切替を付ける（2026-12-17）
-    "i18n_live": False,
+    "i18n_live": True,
     # メンバーのページの住所（英字）。表示はカタカナのまま
     "members": {
         "ジウ": "jiwoo", "カルメン": "carmen", "ユハ": "yuha", "ステラ": "stella",
