@@ -11534,7 +11534,8 @@ function setLang(lang) {
   try { localStorage.setItem(I18N_LANG_KEY, lang); } catch (e) {}
   try { if (typeof gtag === 'function') gtag('event', 'lang_change', { app_name: GROUP_CONFIG.slug, lang: lang }); } catch (e) {}
   // 表示中の画面をまとめて切り替えるため、URLの ?lang= を外して読み込み直す（スポットの ?spot= などは残す）
-  try { const u = new URL(location.href); u.searchParams.delete('lang'); location.replace(u.toString()); } catch (e) { location.reload(); }
+  // URLが今と同じ（末尾が # など）だと replace では読み込み直さないブラウザがあるので、その時は reload する
+  try { const u = new URL(location.href); u.searchParams.delete('lang'); u.hash = ''; const next = u.toString(); if (next === location.href || next + '#' === location.href) location.reload(); else location.replace(next); } catch (e) { location.reload(); }
 }
 function refreshLangUI() {
   document.querySelectorAll('#lang-modal .lang-option').forEach(el => el.classList.toggle('active', el.getAttribute('data-lang') === APP_LANG));

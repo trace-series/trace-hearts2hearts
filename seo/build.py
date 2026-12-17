@@ -98,7 +98,7 @@ var lang=det(),idx=Math.max(0,L.indexOf(lang));
 function t(k,v){var r=D[k],s=r?(r[idx]||r[0]):k;if(v)for(var x in v)s=s.split('{'+x+'}').join(v[x]);return s}
 function dur(m){m=+m;if(m<60)return t('unit.min',{n:Math.max(m,1)});if(m<2880)return t('unit.hour',{n:Math.floor(m/60)})+(m%60?t('unit.min',{n:m%60}):'');return t('unit.day',{n:Math.floor(m/1440)})}
 function apply(){
- var sel=document.getElementById('lang-sel');if(sel){sel.value=lang;sel.onchange=function(){try{localStorage.setItem(K,sel.value)}catch(e){}var u=new URL(location.href);u.searchParams.delete('lang');location.replace(u.toString())}}
+ var sel=document.getElementById('lang-sel');if(sel){sel.value=lang;sel.onchange=function(){try{localStorage.setItem(K,sel.value)}catch(e){}var u=new URL(location.href);u.searchParams.delete('lang');u.hash='';var n=u.toString();if(n===location.href||n+'#'===location.href)location.reload();else location.replace(n)}}
  if(lang==='ja')return;
  document.documentElement.lang=lang;
  if(TK)document.title=t(TK[0],TK[1]);
