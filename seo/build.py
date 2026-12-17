@@ -101,6 +101,8 @@ function apply(){
  var sel=document.getElementById('lang-sel');if(sel){sel.value=lang;sel.onchange=function(){try{localStorage.setItem(K,sel.value)}catch(e){}var u=new URL(location.href);u.searchParams.delete('lang');location.replace(u.toString())}}
  if(lang==='ja')return;
  document.documentElement.lang=lang;
+ if(TK)document.title=t(TK[0],TK[1]);
+ document.querySelectorAll('.p-ja').forEach(function(el){el.textContent=el.getAttribute('data-'+(lang.indexOf('zh')===0?'zh':'en'))});
  document.querySelectorAll('[data-i18n]').forEach(function(el){var v={};try{v=JSON.parse(el.getAttribute('data-i18n-vars')||'{}')}catch(e){}
   for(var x in v){if(typeof v[x]==='string'&&v[x].indexOf('mins:')===0)v[x]=dur(v[x].slice(5));}
   el.textContent=t(el.getAttribute('data-i18n'),v)});
@@ -111,9 +113,10 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 """
 
 
-def i18n_head():
+def i18n_head(title_i18n=None):
     d = i18n_dict()
-    return "<script>var D=%s;%s</script>" % (json.dumps(d, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/"), I18N_JS)
+    tk = json.dumps(list(title_i18n) if title_i18n else None, ensure_ascii=False)
+    return "<script>var D=%s;var TK=%s;%s</script>" % (json.dumps(d, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/"), tk.replace("</", "<\\/"), I18N_JS)
 
 
 LANG_SEL = ('<select id="lang-sel" aria-label="Language" style="float:right;font-size:13px;border:1px solid var(--line);border-radius:8px;padding:2px 4px;background:#fff">'
@@ -252,9 +255,13 @@ footer{color:var(--sub);font-size:13px;border-top:1px solid var(--line);margin-t
 """ % {"theme": CONFIG["theme"]}
 
 
-def page(title, desc, canonical, body, crumbs, jsonld, image=None, prefix="", i18n=False):
+def page(title, desc, canonical, body, crumbs, jsonld, image=None, prefix="", i18n=False, title_i18n=None):
     ld = "".join('<script type="application/ld+json">%s</script>' % json.dumps(x, ensure_ascii=False) for x in jsonld)
-    crumb_html = " ＞ ".join(('<a href="%s">%s</a>' % (esc(u), esc(t))) if u else esc(t) for t, u in crumbs)
+    def crumb_label(t):
+        if t == CONFIG["group"] + "の聖地":
+            return tr("seo.header_sub", t, group=CONFIG["group"])
+        return esc(t)
+    crumb_html = " ＞ ".join(('<a href="%s">%s</a>' % (esc(u), crumb_label(t))) if u else crumb_label(t) for t, u in crumbs)
     og_img = '<meta property="og:image" content="%s">' % esc(image) if image else ""
     ga = ('<script async src="https://www.googletagmanager.com/gtag/js?id={0}"></script>'
           '<script>window.dataLayer=window.dataLayer||[];function gtag(){{dataLayer.push(arguments);}}'
@@ -265,7 +272,7 @@ def page(title, desc, canonical, body, crumbs, jsonld, image=None, prefix="", i1
 <link rel="canonical" href="{esc(canonical)}">
 <meta property="og:type" content="article"><meta property="og:title" content="{esc(title)}"><meta property="og:description" content="{esc(desc)}"><meta property="og:url" content="{esc(canonical)}">{og_img}
 <meta name="twitter:card" content="summary_large_image">
-<style>{CSS}{ORIG_CSS}</style>{ld}{i18n_head() if i18n else ""}</head>
+<style>{CSS}{ORIG_CSS}</style>{ld}{i18n_head(title_i18n) if i18n else ""}</head>
 <body><header>{LANG_SEL if i18n else ""}<a href="{prefix}index.html">{tr("seo.header", CONFIG['group'] + "の聖地巡礼｜" + CONFIG['app_name'], group=CONFIG['group'], app=CONFIG['app_name'])}</a><div class="crumb">{crumb_html}</div></header>
 <main>{body}</main>
 <footer><p>{tr("seo.footer_about", CONFIG['app_name'] + "は、" + CONFIG['group_ja'] + "のメンバーが実際に訪れた場所を、出典つきで集めた聖地巡礼マップです。アプリでは、聖地をタップするとそのまま道案内でき、行きたい聖地を選ぶと回る順番も自動で組めます。巡礼の記録やポイントも貯まります。", app=CONFIG['app_name'], group=CONFIG['group'])}</p>
@@ -576,7 +583,7 @@ def build():
     desc = f"{G}のメンバーが訪れた聖地を全{len(spots)}か所（日本{jp}か所）、出典つきでまとめた一覧。メンバー別・旅別・地域別に探せて、アプリならタップで道案内。"
     ab = len(spots) - jp
     body = [f"<h1>{tr('list.title', G + 'の聖地巡礼まとめ')}</h1>",
-            f'<p class="lead">{tr("list.lead", "メンバーが実際に訪れた場所")} {tr("seo.count_total", f"全{len(spots)}か所（日本{jp}か所・海外{ab}か所）。", n=len(spots), jp=jp, ab=ab)}{tr("list.all_sourced", "すべて出典つき")}。 {tr("list.last_updated", "最終更新")} {now:%Y/%-m/%-d}</p>',
+            f'<p class="lead">{tr("list.lead", "メンバーが実際に訪れた場所")}<span class="p-ja" data-en=": " data-zh="：">　</span>{tr("seo.count_total", f"全{len(spots)}か所（日本{jp}か所・海外{ab}か所）。", n=len(spots), jp=jp, ab=ab)}<span class="p-ja" data-en=" " data-zh=""></span>{tr("list.all_sourced", "すべて出典つき")}<span class="p-ja" data-en=". " data-zh="。">。</span>{tr("list.last_updated", "最終更新")} {now:%Y/%-m/%-d}</p>',
             f'<a class="cta" href="../{esc(CONFIG["app_file"])}?from=seo">{tr("seo.open_app", CONFIG["app_name"] + "を開く", app=CONFIG["app_name"])}<small>{tr("list.app_pitch", "タップで道案内・回る順番の自動作成・巡礼記録")}</small></a>',
             ('<div class="orig"><h2>%s</h2><p class="note">%s</p><ul class="list">' % (
                 tr("seo.orig_heading", "🏅 Traceが独自に特定した聖地（%dか所）" % len(origs), n=len(origs)),
@@ -592,9 +599,10 @@ def build():
     for (kind, label), items in sorted(area_map.items(), key=lambda x: (x[0][0] != "日本", -len(x[1]))):
         body.append(f'<h2 id="{slug(label)}">{region_html(label)}（{len(items)}）</h2><ul class="list">' + "".join(spot_li(x) for x in items) + "</ul>")
     ld = [{"@context": "https://schema.org", "@type": "CollectionPage", "name": f"{G}の聖地巡礼まとめ", "url": canon, "description": desc}]
-    open(os.path.join(out, "index.html"), "w", encoding="utf-8").write(page(title, desc, canon, "\n".join(body), [(f"{G}の聖地", None)], ld, i18n=CONFIG.get("i18n_live", False)))
+    tk = ("seo.page_title", {"group": G, "n": len(spots), "app": CONFIG["app_name"]})
+    open(os.path.join(out, "index.html"), "w", encoding="utf-8").write(page(title, desc, canon, "\n".join(body), [(f"{G}の聖地", None)], ld, i18n=CONFIG.get("i18n_live", False), title_i18n=tk))
     if not CONFIG.get("i18n_live", False):
-        test = page(title, desc, canon, "\n".join(body), [(f"{G}の聖地", None)], ld, i18n=True)
+        test = page(title, desc, canon, "\n".join(body), [(f"{G}の聖地", None)], ld, i18n=True, title_i18n=tk)
         test = test.replace("<head>", '<head><meta name="robots" content="noindex,nofollow">', 1)
         open(os.path.join(out, "index-i18n-test.html"), "w", encoding="utf-8").write(test)
     written.append((canon, None))
