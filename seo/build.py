@@ -66,7 +66,7 @@ NOT_PUBLIC_PHOTO = re.compile(r"bubble", re.I)  # bubble 由来の写真は外�
 # ページのHTMLは日本語のまま（検索エンジン向け）。日本語以外の端末では、ページの中の小さなプログラムが表示だけ訳す。
 # 言語の選択はアプリと同じ記録（tracehearts2hearts_lang）を使うので、アプリで選んだ言語で開く。
 I18N_FILE = os.path.join(ROOT, "seo", "i18n.json")
-I18N_PREFIXES = ("list.", "member.", "unit.", "seo.", "card.original_badge")
+I18N_PREFIXES = ("list.", "member.", "unit.", "seo.", "region.", "card.original_badge")
 MEMBER_KEYS = {"全員": "member.all", "カルメン": "member.carmen", "ジウ": "member.jiwoo", "ユハ": "member.yuha", "ステラ": "member.stella",
                "ジュウン": "member.juun", "エイナ": "member.ana", "イアン": "member.ian", "イェオン": "member.yeon"}
 
@@ -119,6 +119,14 @@ def i18n_head():
 LANG_SEL = ('<select id="lang-sel" aria-label="Language" style="float:right;font-size:13px;border:1px solid var(--line);border-radius:8px;padding:2px 4px;background:#fff">'
             '<option value="ja">日本語</option><option value="en">English</option><option value="ko">한국어</option>'
             '<option value="zh-TW">繁體中文</option><option value="zh-CN">简体中文</option></select>')
+
+
+def region_html(label):
+    """地域の見出し（東京都・韓国など）。辞書の region.* に日本語が一致するものだけ訳す"""
+    for k, v in i18n_dict().items():
+        if k.startswith("region.") and v and v[0] == label:
+            return tr(k, label)
+    return esc(label)
 
 
 def member_html(s):
@@ -582,7 +590,7 @@ def build():
                 f'<a href="series/{slug(sr)}.html">{esc(clean_text(sr))}<div class="meta">{tr("unit.places", str(len(v)) + "か所", n=len(v))}</div></a>'
                 for sr, v in sorted(series_map.items(), key=lambda x: -len(x[1]))) + "</div>"]
     for (kind, label), items in sorted(area_map.items(), key=lambda x: (x[0][0] != "日本", -len(x[1]))):
-        body.append(f'<h2 id="{slug(label)}">{esc(label)}（{len(items)}）</h2><ul class="list">' + "".join(spot_li(x) for x in items) + "</ul>")
+        body.append(f'<h2 id="{slug(label)}">{region_html(label)}（{len(items)}）</h2><ul class="list">' + "".join(spot_li(x) for x in items) + "</ul>")
     ld = [{"@context": "https://schema.org", "@type": "CollectionPage", "name": f"{G}の聖地巡礼まとめ", "url": canon, "description": desc}]
     open(os.path.join(out, "index.html"), "w", encoding="utf-8").write(page(title, desc, canon, "\n".join(body), [(f"{G}の聖地", None)], ld, i18n=CONFIG.get("i18n_live", False)))
     if not CONFIG.get("i18n_live", False):

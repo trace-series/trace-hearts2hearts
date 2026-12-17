@@ -980,94 +980,220 @@
 "日期不明"
 ],
 "trips.date_note": [
-"※ 日付は出典（投稿・動画の公開日等）に基づく活動日です",
-"※ Dates are activity dates based on the source (post/video release date, etc.)",
-"※ 날짜는 출처(게시물·동영상 공개일 등)를 기준으로 한 활동일입니다",
-"※ 日期為依出處（貼文・影片公開日等）的造訪日期",
-"※ 日期为依出处（帖子·视频发布日等）的造访日期"
+"※ 日付は出典（投稿・動画の公開日等）に基づく活動日です。実際の活動日を保証するものではありません。日付が分からないものは一番下に並びます。",
+"※ Dates are activity dates based on the source (post/video release date, etc.). They do not guarantee the actual activity date. Items with unknown dates are shown at the bottom.",
+"※ 날짜는 출처(게시물·동영상 공개일 등)를 기준으로 한 활동일입니다. 실제 활동일을 보장하지 않습니다. 날짜를 알 수 없는 항목은 맨 아래에 표시됩니다.",
+"※ 日期為依出處（貼文・影片公開日等）的造訪日期，不保證為實際造訪日期。日期不明者會排在最下方。",
+"※ 日期为依出处（帖子·视频发布日等）的造访日期，不保证为实际造访日期。日期不明者会排在最下方。"
 ],
 "list.date_note": [
-"・活動日は、写真の出典（投稿・動画の公開日等）に基づいています。",
-"・Activity dates are based on the photo source (post/video release date, etc.).",
-"・활동일은 사진 출처(게시물·동영상 공개일 등)를 기준으로 합니다.",
-"・造訪日期依照片出處（貼文・影片公開日等）為準。",
-"・造访日期以照片出处（帖子·视频发布日等）为准。"
+"・活動日は、写真の出典（投稿・動画の公開日等）に基づいています。実際の活動日を保証するものではありません。日付が分からないものは一番下に並びます。",
+"・Activity dates are based on the photo source (post/video release date, etc.). They do not guarantee the actual activity date. Items with unknown dates are shown at the bottom.",
+"・활동일은 사진 출처(게시물·동영상 공개일 등)를 기준으로 합니다. 실제 활동일을 보장하지 않습니다. 날짜를 알 수 없는 항목은 맨 아래에 표시됩니다.",
+"・造訪日期依照片出處（貼文・影片公開日等）為準，不保證為實際造訪日期。日期不明者會排在最下方。",
+"・造访日期以照片出处（帖子·视频发布日等）为准，不保证为实际造访日期。日期不明者会排在最下方。"
 ],
 "seo.header": [
 "{group}の聖地巡礼｜{app}",
-"",
-"",
-"",
-""
+"{group} Sacred-Site Pilgrimage｜{app}",
+"{group} 성지순례｜{app}",
+"{group} 聖地巡禮｜{app}",
+"{group} 圣地巡礼｜{app}"
 ],
 "seo.open_app": [
 "{app}を開く",
-"",
-"",
-"",
-""
+"Open {app}",
+"{app} 열기",
+"開啟 {app}",
+"打开 {app}"
 ],
 "seo.count_total": [
 "全{n}か所（日本{jp}か所・海外{ab}か所）。",
-"",
-"",
-"",
-""
+"{n} spots in all ({jp} in Japan, {ab} overseas).",
+"전체 {n}곳 (일본 {jp}곳·해외 {ab}곳).",
+"共 {n} 處（日本 {jp} 處・海外 {ab} 處）。",
+"共 {n} 处（日本 {jp} 处·海外 {ab} 处）。"
 ],
 "seo.orig_heading": [
 "🏅 Traceが独自に特定した聖地（{n}か所）",
-"",
-"",
-"",
-""
+"🏅 Sacred sites identified by Trace ({n})",
+"🏅 Trace가 독자적으로 특정한 성지 ({n}곳)",
+"🏅 Trace獨家考證的聖地（{n}處）",
+"🏅 Trace独家考证的圣地（{n}处）"
 ],
 "seo.orig_note": [
 "映像や写真の背景から、Traceが独自に場所を割り出しました。元の動画・投稿の公開から特定までの時間つき。",
-"",
-"",
-"",
-""
+"Trace pinpointed these places itself from the backgrounds in videos and photos, with the time from the original post or video to identification.",
+"동영상과 사진의 배경을 보고 Trace가 직접 장소를 알아냈습니다. 원본 동영상·게시물 공개부터 특정까지 걸린 시간도 함께 표시합니다.",
+"Trace從影片與照片的背景中自行考證出這些地點，並附上從原始影片・貼文公開到考證完成所花的時間。",
+"Trace从视频与照片的背景中自行考证出这些地点，并附上从原始视频·帖子发布到考证完成所花的时间。"
 ],
 "seo.orig_more": [
 "独自に特定した聖地をすべて見る",
-"",
-"",
-"",
-""
+"See all sites identified by Trace",
+"Trace가 독자적으로 특정한 성지 모두 보기",
+"查看全部Trace獨家考證的聖地",
+"查看全部Trace独家考证的圣地"
 ],
 "seo.navi_btn": [
 "📍 アプリで道案内",
-"",
-"",
-"",
-""
+"📍 Directions in app",
+"📍 앱에서 길 안내",
+"📍 在App中導航",
+"📍 在App中导航"
 ],
 "seo.took": [
 "⚡ 公開から{time}で特定",
-"",
-"",
-"",
-""
+"⚡ Identified {time} after release",
+"⚡ 공개 후 {time} 만에 특정",
+"⚡ 公開後 {time} 考證完成",
+"⚡ 发布后 {time} 考证完成"
 ],
 "seo.identified": [
 "特定 {date}",
-"",
-"",
-"",
-""
+"Identified {date}",
+"특정 {date}",
+"考證完成 {date}",
+"考证完成 {date}"
 ],
 "seo.nav_list": [
 "聖地の一覧",
-"",
-"",
-"",
-""
+"Sacred-site list",
+"성지 목록",
+"聖地一覽",
+"圣地一览"
 ],
 "seo.footer_about": [
 "{app}は、{group}のメンバーが実際に訪れた場所を、出典つきで集めた聖地巡礼マップです。アプリでは、聖地をタップするとそのまま道案内でき、行きたい聖地を選ぶと回る順番も自動で組めます。巡礼の記録やポイントも貯まります。",
-"",
-"",
-"",
-""
+"{app} is a sacred-site pilgrimage map collecting, with sources, the places {group} members actually visited. In the app, tap a site for directions, or pick the sites you want to visit and it will plan your route automatically. You can also keep your pilgrimage record and earn points.",
+"{app}은 {group} 멤버들이 실제로 방문한 장소를 출처와 함께 모은 성지순례 지도입니다. 앱에서는 성지를 탭하면 바로 길 안내를 받을 수 있고, 가고 싶은 성지를 고르면 도는 순서도 자동으로 짜 줍니다. 순례 기록과 포인트도 쌓을 수 있습니다.",
+"{app} 是附出處整理 {group} 成員實際造訪地點的聖地巡禮地圖。在App中輕點聖地即可導航，選好想去的聖地後還能自動安排造訪順序，也能累積巡禮記錄與點數。",
+"{app} 是附出处整理 {group} 成员实际去过地点的圣地巡礼地图。在App中轻点圣地即可导航，选好想去的圣地后还能自动安排造访顺序，也能累积巡礼记录与点数。"
+],
+"region.tokyo": [
+"東京都",
+"Tokyo",
+"도쿄",
+"東京",
+"东京"
+],
+"region.osaka": [
+"大阪府",
+"Osaka",
+"오사카",
+"大阪",
+"大阪"
+],
+"region.kyoto": [
+"京都府",
+"Kyoto",
+"교토",
+"京都",
+"京都"
+],
+"region.okinawa": [
+"沖縄県",
+"Okinawa",
+"오키나와",
+"沖繩",
+"冲绳"
+],
+"region.chiba": [
+"千葉県",
+"Chiba",
+"지바",
+"千葉",
+"千叶"
+],
+"region.hyogo": [
+"兵庫県",
+"Hyogo",
+"효고",
+"兵庫",
+"兵库"
+],
+"region.fukuoka": [
+"福岡県",
+"Fukuoka",
+"후쿠오카",
+"福岡",
+"福冈"
+],
+"region.ehime": [
+"愛媛県",
+"Ehime",
+"에히메",
+"愛媛",
+"爱媛"
+],
+"region.kanagawa": [
+"神奈川県",
+"Kanagawa",
+"가나가와",
+"神奈川",
+"神奈川"
+],
+"region.saitama": [
+"埼玉県",
+"Saitama",
+"사이타마",
+"埼玉",
+"埼玉"
+],
+"region.shiga": [
+"滋賀県",
+"Shiga",
+"시가",
+"滋賀",
+"滋贺"
+],
+"region.korea": [
+"韓国",
+"South Korea",
+"한국",
+"韓國",
+"韩国"
+],
+"region.newyork": [
+"ニューヨーク",
+"New York",
+"뉴욕",
+"紐約",
+"纽约"
+],
+"region.overseas_other": [
+"その他の海外",
+"Other overseas",
+"기타 해외",
+"其他海外",
+"其他海外"
+],
+"region.guam": [
+"グアム",
+"Guam",
+"괌",
+"關島",
+"关岛"
+],
+"region.macau": [
+"マカオ",
+"Macau",
+"마카오",
+"澳門",
+"澳门"
+],
+"region.hongkong": [
+"香港",
+"Hong Kong",
+"홍콩",
+"香港",
+"香港"
+],
+"region.taiwan": [
+"台湾",
+"Taiwan",
+"대만",
+"台灣",
+"台湾"
 ]
 }
