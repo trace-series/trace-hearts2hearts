@@ -10275,24 +10275,10 @@ async function submitNewSpot() {
   function sourcedSpotCount() {
     try { return SPOTS.filter(s => !s.is_draft && s.source_url && String(s.source_url).trim()).length; } catch (e) { return 0; }
   }
-  function obLeadFill(tries) {
-    tries = tries || 0;
-    try {
-      const ms = (GROUP_CONFIG.members || []).map(m => m.name).filter(Boolean);
-      const el = document.getElementById('ob-lead-member');
-      if (el && ms.length && el.textContent === '推し') el.textContent = ms[Math.floor(Math.random() * ms.length)] + 'ちゃん';
-      if (APP_LANG !== 'ja' && el && ms.length) { const lt = document.getElementById('ob-lead-text'); if (lt && !lt.dataset.done) { lt.dataset.done = '1'; lt.innerHTML = tbr('ob.lead2', { name: escHtml(memberLabel(ms[Math.floor(Math.random() * ms.length)])) }); } }
-      const n = sourcedSpotCount();
-      const c = document.getElementById('ob-lead-count');
-      if (c && n) { c.textContent = t('map.sourced_count', { n: n }); c.style.display = 'inline-block'; return; }
-    } catch (e) {}
-    if (tries < 20) setTimeout(() => obLeadFill(tries + 1), 1000);
-  }
   function checkOnboarding() {
     if (getUrlParam('spot')) return; // スポットのリンクから来た人には、まずスポットを見せる
     const done = localStorage.getItem(OB_KEY);
     if (!done) {
-      try { obLeadFill(); } catch (e) {}
       document.getElementById('onboarding-modal').style.display = 'block';
       document.body.style.overflow = 'hidden';
     }
@@ -15859,16 +15845,9 @@ function tpRefreshResult() {
     <!-- ページ1：ようこそ -->
     <div id="ob-page-1">
       <div style="text-align:center;margin-bottom:32px;">
-        <div style="font-size:56px;margin-bottom:12px;">🗺️</div>
+        <img src="trace-emblem.webp" alt="Trace" width="840" height="768" style="display:block;width:min(78vw,300px);height:auto;margin:0 auto 18px;">
         <div style="font-family:'Cormorant Garamond',serif;font-size:32px;color:#fff;font-weight:600;letter-spacing:2px;">Trace Hearts2Hearts</div>
         <div style="font-size:13px;color:rgba(255,255,255,0.6);margin-top:6px;letter-spacing:1px;" data-i18n="ob.subtitle">K-POP 聖地巡礼MAP</div>
-      </div>
-
-      <!-- 最初の3秒の一文（2026-11-17 Museの魅せ方提案 優先5・本人決定：候補1を軸に候補2の温度感） -->
-      <div class="ob-lead" style="background:rgba(255,255,255,0.10);border-radius:16px;padding:20px 18px;margin-bottom:24px;text-align:center;">
-        <div style="font-size:21px;font-weight:800;color:#fff;line-height:1.5;letter-spacing:.02em;" data-i18n="ob.lead1">推しが立った場所が、<br>地図になる。</div>
-        <div id="ob-lead-text" style="font-size:13px;color:rgba(255,255,255,0.85);line-height:1.8;margin-top:10px;">「ここ、<span id="ob-lead-member">推し</span>が行ったとこ！」を、<br>出典つきで集めにいこう。</div>
-        <div id="ob-lead-count" style="display:none;margin-top:12px;font-size:12px;font-weight:700;color:#fff;background:rgba(255,255,255,0.16);border-radius:999px;padding:5px 12px;"></div>
       </div>
 
       <div style="display:flex;flex-direction:column;gap:12px;">
