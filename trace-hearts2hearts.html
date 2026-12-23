@@ -894,7 +894,7 @@
   }
 
   .form-label .cr-req { font-size: 11px; font-weight: 700; color: #fff; background: #c9302c; border-radius: 6px; padding: 2px 7px; margin-left: 4px; }
-  .cr-info { font-size: 13px; color: var(--text); line-height: 1.7; background: #fff8e1; border: 1.5px solid #e8c766; border-radius: 14px; padding: 12px 14px; margin-bottom: 16px; }
+  .cr-info { font-size: 13px; color: var(--text); line-height: 1.7; background: #fffcf2; border: 1px solid #f0e0b0; border-radius: 14px; padding: 12px 14px; margin-bottom: 16px; }
   .cr-info b { display: block; font-size: 14px; margin-bottom: 4px; }
   .cr-lead { font-size: 13px; color: var(--text-mid); line-height: 1.7; margin: 6px 0 10px; }
   .cr-opt { display: flex; gap: 10px; align-items: flex-start; background: #fff; border: 1.5px solid var(--border); border-radius: 14px; padding: 13px 14px; margin-bottom: 8px; cursor: pointer; }
@@ -4400,8 +4400,8 @@ document.addEventListener('DOMContentLoaded', () => { try { applyI18n(); if (APP
         </div>
       </div>
       <div class="form-group" id="post-credit-group">
-        <div class="cr-info"><b>📣 聖地の情報は、公式SNSでも発信します</b>
-          投稿いただいた聖地の情報（場所・説明・写真など）は、承認後にアプリと公式SNS（X・Instagram・Threads・TikTok・YouTubeなど）で発信します。<u>下でお名前を出す・匿名のどちらを選んでも同じです。</u>発信のたびに確認のご連絡はしません。</div>
+        <div class="cr-info"><b>📣 聖地の情報の発信について</b>
+          投稿いただいた聖地の情報は、アプリと公式SNS（X・Instagram・Threads・TikTok・YouTubeなど）でご紹介させていただきます。<br>匿名を選ばれた場合は、お名前を明記せずに聖地の情報を発信させていただきます。</div>
         <div class="form-label">発見者のお名前の紹介 <span class="cr-req">必須</span></div>
         <div class="cr-lead">発信するときに、発見者としてお名前を載せてもよいか選んでください。</div>
         <label class="cr-opt"><input type="radio" name="post-credit" value="named" onchange="onCreditChoice()">
@@ -4412,8 +4412,8 @@ document.addEventListener('DOMContentLoaded', () => { try { applyI18n(); if (APP
           <div class="cr-nh">この名前がそのまま公開されます。本名でなくて大丈夫です。</div>
         </div>
         <label class="cr-opt"><input type="radio" name="post-credit" value="anonymous" onchange="onCreditChoice()">
-          <span><b>🔒 匿名で紹介</b><em>聖地の情報は発信しますが、お名前は出さず「匿名の発見者」として紹介します。ポイントとバッジは同じようにもらえます</em></span></label>
-        <div class="cr-nh">「同意して投稿する」を押すと、上の内容と<a href="#" onclick="showView('terms');window.scrollTo(0,0);return false;">利用規約</a>（第4条）に同意したことになります。あとから変えたいときは、お問い合わせ窓口までご連絡ください。</div>
+          <span><b>🔒 匿名で紹介</b><em>お名前は出さず、「匿名の発見者」として紹介します。ポイントとバッジは同じようにもらえます</em></span></label>
+        <div class="cr-nh">「同意して投稿する」を押すと、上の内容と<a href="#" onclick="showView('terms');window.scrollTo(0,0);return false;">利用規約</a>（第4条）に同意したことになります。発信の際の個別のご連絡は省略させていただきます。あとから変えたいときは、お問い合わせ窓口までご連絡ください。</div>
       </div>
       <div class="submit-area">
         <button class="btn-primary" id="post-submit-btn" style="width:100%;padding:15px;" onclick="submitNewSpot()">同意して投稿する 🌸</button>
