@@ -904,6 +904,7 @@
   .cr-opt em { display: block; font-style: normal; font-size: 12px; color: var(--text-mid); line-height: 1.6; margin-top: 3px; }
   #post-credit-name-wrap { margin: 2px 0 12px; padding: 0 2px; }
   .cr-nl { display: block; font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 6px; }
+  .cr-auto { font-size: 12px; font-weight: 700; color: #1a7f3c; line-height: 1.6; margin-top: 6px; }
   .cr-nh { font-size: 12px; color: var(--text-mid); line-height: 1.6; margin: 6px 0 14px; }
   .cr-nh a { color: var(--purple-deep); }
 
@@ -4409,6 +4410,7 @@ document.addEventListener('DOMContentLoaded', () => { try { applyI18n(); if (APP
         <div id="post-credit-name-wrap" style="display:none;">
           <label class="cr-nl" for="post-credit-name">載せるお名前</label>
           <input class="form-input" id="post-credit-name" type="text" maxlength="30" placeholder="ニックネームやSNSのID">
+          <div class="cr-auto" id="post-credit-auto" style="display:none;">✅ ログイン中のXのアカウント名を自動で入れました。変えたい場合だけ書き直してください。</div>
           <div class="cr-nh">この名前がそのまま公開されます。本名でなくて大丈夫です。</div>
         </div>
         <label class="cr-opt"><input type="radio" name="post-credit" value="anonymous" onchange="onCreditChoice()">
@@ -10176,15 +10178,31 @@ async function uploadSpotPhoto(blob) {
 }
 
 // ── 発見者のお名前の紹介（公式SNSでの掲載許可を申請ごとに選んでもらう 2026-12-23） ──
-function onCreditChoice() {
+// ログイン中のXの@名。Xでログインしていない・取れないときは空（メールアドレスや本名は絶対に入れない）
+async function getMyXHandle() {
+  const ok = v => /^@[A-Za-z0-9_]{1,15}$/.test(v) && !/^@anonymous$/i.test(v);
+  try {
+    const { data } = await getSupabaseClient().auth.getSession();
+    const u = data && data.session && data.session.user;
+    if (!u || u.is_anonymous) return '';
+    const h = '@' + String((u.user_metadata && u.user_metadata.user_name) || '').replace(/^@/, '');
+    if (ok(h)) return h;
+  } catch (e) {}
+  const saved = String(getSubmitterHandle() || '');
+  return ok(saved) ? saved : '';
+}
+async function onCreditChoice() {
   const v = document.querySelector('input[name="post-credit"]:checked')?.value;
   const wrap = document.getElementById('post-credit-name-wrap');
   const input = document.getElementById('post-credit-name');
+  const auto = document.getElementById('post-credit-auto');
   if (wrap) wrap.style.display = v === 'named' ? 'block' : 'none';
-  if (v === 'named' && input && !input.value) {
-    const h = getSubmitterHandle();
-    if (h && h !== '@anonymous') input.value = h;
-  }
+  if (v !== 'named' || !input) return;
+  const h = await getMyXHandle();
+  if (h && !input.value.trim()) input.value = h;
+  const sync = () => { if (auto) auto.style.display = h && input.value.trim() === h ? 'block' : 'none'; };
+  input.oninput = sync;
+  sync();
 }
 
 // ── 新規スポット投稿（Supabase保存） ──
@@ -10218,6 +10236,7 @@ async function submitNewSpot() {
   const creditChoice = document.querySelector('input[name="post-credit"]:checked')?.value || '';
   const creditName = (document.getElementById('post-credit-name')?.value || '').trim();
   if (!creditChoice) { showPostError('❌ 「発見者のお名前の紹介」で、名前を出すか匿名かを選んでください'); return; }
+  if (creditChoice === 'named' && /[^\s@]+@[^\s@]+\.[^\s@]+/.test(creditName)) { showPostError('❌ メールアドレスは公開されてしまうため、お名前には使えません。ニックネームやSNSのIDを入力してください'); return; }
   if (creditChoice === 'named' && (!creditName || /^@?anonymous$/i.test(creditName))) { showPostError('❌ 載せるお名前を入力してください（出したくない場合は「匿名で紹介」を選んでください）'); return; }
 
   // 7日間待機チェック
